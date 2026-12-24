@@ -8,7 +8,7 @@
 
 ## 快速开始
 
-**Windows 想直接双击：** 下载 `PdfScalpel-<版本>-win64.zip`，解压后双击 `PdfScalpel-GUI.exe`。把 PDF 拖到这个 exe 图标上也能打开，并自动识别一次水印候选。
+**Windows 想直接双击：** 从 [Releases](https://github.com/xylinkun/PdfScalpel/releases) 下载 `PdfScalpel-<版本>-win64.zip`，解压后双击 `PdfScalpel-GUI.exe`。把 PDF 拖到这个 exe 图标上也能打开，并自动识别一次水印候选。
 
 **命令行：**
 
