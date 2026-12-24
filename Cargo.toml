@@ -1,0 +1,47 @@
+[package]
+name = "PdfScalpel"
+version = "0.7.1"
+edition = "2021"
+description = "PdfScalpel：像手术刀一样精细修改 PDF（Rust 实现，CLI + egui 图形界面）"
+license = "GPL-3.0-only"
+repository = "https://github.com/xylinkun/PdfScalpel"
+build = "build.rs"
+
+[lib]
+name = "pdfscalpel"
+path = "src/lib.rs"
+
+[[bin]]
+name = "PdfScalpel"
+path = "src/main.rs"
+
+# 双击即用、不带控制台窗口的图形界面入口
+[[bin]]
+name = "PdfScalpel-GUI"
+path = "src/gui_main.rs"
+required-features = ["gui"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+lopdf = "0.34"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+regex = "1"
+flate2 = "1"
+pdfium-render = { version = "0.8", features = ["image"] }
+rfd = "0.18"
+egui = { version = "0.29", optional = true }
+eframe = { version = "0.29", optional = true, default-features = false, features = ["glow", "x11", "default_fonts"] }
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:egui"]
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 3

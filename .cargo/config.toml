@@ -1,0 +1,4 @@
+# 原来的 rsproxy.cn 镜像在构建时持续 504，改用 crates.io 默认源。
+# 如果以后需要换回镜像，在这里恢复 [source.crates-io] replace-with 配置即可。
+[net]
+git-fetch-with-cli = true
