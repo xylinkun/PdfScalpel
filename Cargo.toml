@@ -1,6 +1,6 @@
 [package]
 name = "PdfScalpel"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
 description = "PdfScalpel：像手术刀一样精细修改 PDF（Rust 实现，CLI + egui 图形界面）"
 license = "GPL-3.0-only"

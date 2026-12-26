@@ -22,7 +22,6 @@ pub enum Tab {
     Annotate,
     Stream,
     Bookmarks,
-    Workbench,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -259,6 +258,7 @@ pub struct AppState {
     // PdfPageStudio 页面工作台
     pub page_works: HashMap<PathBuf, PageWork>,
     pub work_thumb_w: f32,
+    pub show_page_tools: bool,
 
     // 内容流面板
     pub st_pattern: String,
@@ -316,7 +316,7 @@ fn open_pdf_dialog(st: &mut AppState, multi: bool) {
     let picked = pick_pdf_files(multi);
     if let Some(first) = picked.first().cloned() {
         st.add_files(picked);
-        if matches!(st.tab, Tab::Viewer | Tab::Workbench) {
+        if matches!(st.tab, Tab::Viewer | Tab::Page) {
             if let Some(i) = st.files.iter().position(|p| p == &first) {
                 st.selected = i;
             }
@@ -381,6 +381,7 @@ impl AppState {
             view_error: None,
             page_works: HashMap::new(),
             work_thumb_w: 150.0,
+            show_page_tools: false,
             st_pattern: String::new(),
             st_with: String::new(),
             st_pages: "1-".into(),
@@ -536,7 +537,6 @@ pub fn paint(ctx: &egui::Context, st: &mut AppState) {
             tab_button(ui, st, Tab::Bookmarks, "书签");
             // 新标签追加在最后，不改变原有标签的顺序和位置。
             tab_button(ui, st, Tab::Viewer, "PDF阅读");
-            tab_button(ui, st, Tab::Workbench, "页面工作台");
         });
     });
 
@@ -619,12 +619,12 @@ pub fn paint(ctx: &egui::Context, st: &mut AppState) {
     egui::CentralPanel::default().show(ctx, |ui| {
         if st.tab == Tab::Viewer {
             tab_viewer(ui, st);
-        } else if st.tab == Tab::Workbench {
+        } else if st.tab == Tab::Page {
             tab_workbench(ui, st);
         } else {
             egui::ScrollArea::vertical().show(ui, |ui| match st.tab {
                 Tab::Inspect => tab_inspect(ui, st),
-                Tab::Page => tab_page(ui, st),
+                Tab::Page => {}
                 Tab::Images => tab_images(ui, st),
                 Tab::Meta => tab_meta(ui, st),
                 Tab::Watermark => tab_watermark(ui, st),
@@ -632,7 +632,6 @@ pub fn paint(ctx: &egui::Context, st: &mut AppState) {
                 Tab::Stream => tab_stream(ui, st),
                 Tab::Bookmarks => tab_bookmarks(ui, st),
                 Tab::Viewer => {}
-                Tab::Workbench => {}
             });
         }
     });
@@ -655,6 +654,36 @@ fn limit_texture_size(img: image::RgbaImage, max_side: u32) -> image::RgbaImage 
             .thumbnail(max_side, max_side)
             .to_rgba8()
     }
+}
+
+/// Ctrl + 滚轮（或触控板捏合）调整大小；只在指针位于该区域时生效，并消费滚动事件避免页面同时滚动。
+fn apply_ctrl_wheel(ui: &egui::Ui, value: &mut f32, min: f32, max: f32) -> bool {
+    let hovered = ui
+        .input(|i| i.pointer.hover_pos())
+        .is_some_and(|p| ui.max_rect().contains(p));
+    if !hovered {
+        return false;
+    }
+    let delta = ui.input(|i| {
+        if !(i.modifiers.command || i.modifiers.ctrl) {
+            return 0.0;
+        }
+        if i.raw_scroll_delta.y.abs() > 0.001 {
+            i.raw_scroll_delta.y
+        } else {
+            i.smooth_scroll_delta.y
+        }
+    });
+    if delta.abs() > 0.001 {
+        let factor = (delta * 0.0015).exp();
+        *value = (*value * factor).clamp(min, max);
+        ui.input_mut(|i| {
+            i.raw_scroll_delta.y = 0.0;
+            i.smooth_scroll_delta.y = 0.0;
+        });
+        return true;
+    }
+    false
 }
 
 fn ensure_page_work(st: &mut AppState, file: &Path) {
@@ -848,6 +877,7 @@ fn workbench_center(
     mut thumb_w: f32,
     engine_ok: bool,
 ) -> f32 {
+    apply_ctrl_wheel(ui, &mut thumb_w, 96.0, 240.0);
     let order = work.plan.order().to_vec();
     let total = order.len();
     let selected = work.plan.selected().clone();
@@ -860,8 +890,9 @@ fn workbench_center(
     ui.horizontal(|ui| {
         ui.label("缩略图大小");
         ui.add(egui::Slider::new(&mut thumb_w, 96.0..=240.0).show_value(false));
+        ui.weak("Ctrl+滚轮");
     });
-    ui.weak("点击缩略图选择；Shift 连选，Ctrl 增减；拖动可调整顺序。保存前不会修改原文件。");
+    ui.weak("点击缩略图选择；Shift 连选，Ctrl 增减；拖动可调整顺序；Ctrl+滚轮改变缩略图大小。保存前不会修改原文件。");
     let loaded = order
         .iter()
         .filter(|&&o| work.thumbs.get(o).and_then(|t| t.as_ref()).is_some())
@@ -1341,6 +1372,9 @@ fn tab_workbench(ui: &mut egui::Ui, st: &mut AppState) {
         if ui.button("打开 PDF…").clicked() {
             open_pdf_dialog(st, true);
         }
+        if ui.button("页面几何 / 合并工具…").clicked() {
+            st.show_page_tools = true;
+        }
     });
     ui.separator();
     let file = match st.one() {
@@ -1386,8 +1420,8 @@ fn tab_workbench(ui: &mut egui::Ui, st: &mut AppState) {
     }
 
     let total_w = ui.available_width().max(600.0);
-    let left_w = 152.0f32;
-    let right_w = 236.0f32;
+    let left_w = 176.0f32;
+    let right_w = 264.0f32;
     let mid_w = (total_w - left_w - right_w - 28.0).max(220.0);
     let h = ui.available_height().max(320.0);
     ui.horizontal_top(|ui| {
@@ -1395,9 +1429,12 @@ fn tab_workbench(ui: &mut egui::Ui, st: &mut AppState) {
             egui::vec2(left_w, h),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
-                if let Some(work) = st.page_works.get_mut(&file) {
-                    workbench_left(ui, work);
-                }
+                panel_card().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    if let Some(work) = st.page_works.get_mut(&file) {
+                        workbench_left(ui, work);
+                    }
+                });
             },
         );
         ui.separator();
@@ -1416,13 +1453,30 @@ fn tab_workbench(ui: &mut egui::Ui, st: &mut AppState) {
             egui::vec2(right_w, h),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
-                if let Some(work) = st.page_works.get_mut(&file) {
-                    workbench_right(ui, work, &file);
-                }
+                panel_card().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    if let Some(work) = st.page_works.get_mut(&file) {
+                        workbench_right(ui, work, &file);
+                    }
+                });
             },
         );
         st.work_thumb_w = new_thumb_w;
     });
+    if st.show_page_tools {
+        let mut open = true;
+        egui::Window::new("页面几何 / 批量拆分 / 合并工具")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(true)
+            .default_width(580.0)
+            .show(ui.ctx(), |ui| {
+                egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| {
+                    page_geometry_tools(ui, st);
+                });
+            });
+        st.show_page_tools = open;
+    }
 }
 
 fn spread_start(mode: ViewerMode, page: usize, total: usize) -> usize {
@@ -1610,6 +1664,7 @@ fn tab_viewer(ui: &mut egui::Ui, st: &mut AppState) {
     }
     st.view_total = total;
     st.view_page = spread_start(st.view_mode, st.view_page, total);
+    apply_ctrl_wheel(ui, &mut st.view_zoom, 0.25, 3.0);
 
     // 左/右方向键翻页（阅读页没有文本输入框，不会抢输入焦点）。
     let (go_prev, go_next) = ui.input(|i| {
@@ -1666,7 +1721,7 @@ fn tab_viewer(ui: &mut egui::Ui, st: &mut AppState) {
         ui.label(format!("{:.0}%", st.view_zoom * 100.0));
     });
     st.view_page = spread_start(st.view_mode, st.view_page, total);
-    ui.weak("单页 / 双页 / 书籍视图；缩放 100% = 适应可用宽度；左/右方向键翻页。");
+    ui.weak("单页 / 双页 / 书籍视图；缩放 100% = 适应可用宽度；Ctrl+滚轮缩放；左/右方向键翻页。");
 
     let ppp = ui.ctx().pixels_per_point().max(0.5);
     let avail_w = ui.available_width().max(160.0);
@@ -1762,10 +1817,11 @@ fn tab_inspect(ui: &mut egui::Ui, st: &mut AppState) {
     }
 }
 
-fn tab_page(ui: &mut egui::Ui, st: &mut AppState) {
+fn page_geometry_tools(ui: &mut egui::Ui, st: &mut AppState) {
     if need_file(ui, st) {
         return;
     }
+    ui.weak("这是批量几何/拆分/合并工具；单文件的删除、仅保留、提取所选和页序移动请直接用页面工作台上的编辑计划。");
     ui.heading("统一页面尺寸");
     ui.horizontal(|ui| {
         ui.label("纸张:");
@@ -1811,20 +1867,7 @@ fn tab_page(ui: &mut egui::Ui, st: &mut AppState) {
     });
 
     ui.separator();
-    ui.heading("抽页 / 拆分");
-    ui.horizontal(|ui| {
-        ui.label("页码 (如 1-3,5,8-):");
-        ui.add(egui::TextEdit::singleline(&mut st.pages).desired_width(140.0));
-        if ui.button("抽取为单文件").clicked() {
-            if let Some(f0) = st.one() {
-                let out = f0.with_file_name(format!(
-                    "{}_extract.pdf",
-                    f0.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
-                ));
-                st.act(jobs::run_extract(&f0, &st.pages, &out));
-            }
-        }
-    });
+    ui.heading("批量拆分");
     ui.horizontal(|ui| {
         num_field(ui, "每份页数", &mut st.split_every, "N");
         ui.label("或区间:");
@@ -2828,11 +2871,76 @@ pub fn setup_fonts(ctx: &egui::Context) -> Option<String> {
     None
 }
 
+fn panel_card() -> egui::Frame {
+    egui::Frame::none()
+        .fill(egui::Color32::WHITE)
+        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(226, 232, 240)))
+        .rounding(egui::Rounding::same(10.0))
+        .inner_margin(egui::Margin::same(10.0))
+}
+
+/// 桌面效率工具的浅色主题：文档灰 + 扫描蓝，控件有清晰的悬停/焦点/选中态。
+pub fn setup_theme(ctx: &egui::Context) {
+    let blue = egui::Color32::from_rgb(37, 99, 235);
+    let text = egui::Color32::from_rgb(15, 23, 42);
+    let border = egui::Color32::from_rgb(203, 213, 225);
+    let mut style = (*ctx.style()).clone();
+    style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+    style.spacing.button_padding = egui::vec2(10.0, 5.0);
+    style.spacing.interact_size = egui::vec2(34.0, 26.0);
+    use egui::{FontFamily, FontId, TextStyle};
+    style.text_styles.insert(TextStyle::Heading, FontId::new(22.0, FontFamily::Proportional));
+    style.text_styles.insert(TextStyle::Body, FontId::new(14.0, FontFamily::Proportional));
+    style.text_styles.insert(TextStyle::Button, FontId::new(13.5, FontFamily::Proportional));
+    style.text_styles.insert(TextStyle::Small, FontId::new(11.0, FontFamily::Proportional));
+    style.text_styles.insert(TextStyle::Monospace, FontId::new(12.0, FontFamily::Monospace));
+
+    let mut v = egui::Visuals::light();
+    v.panel_fill = egui::Color32::from_rgb(244, 247, 251);
+    v.window_fill = egui::Color32::WHITE;
+    v.window_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(226, 232, 240));
+    v.window_rounding = egui::Rounding::same(10.0);
+    v.menu_rounding = egui::Rounding::same(8.0);
+    v.extreme_bg_color = egui::Color32::WHITE;
+    v.faint_bg_color = egui::Color32::from_rgb(248, 250, 252);
+    v.hyperlink_color = blue;
+    v.selection = egui::style::Selection {
+        bg_fill: blue,
+        stroke: egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
+    };
+    v.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(226, 232, 240));
+    v.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, text);
+    v.widgets.inactive.bg_fill = egui::Color32::WHITE;
+    v.widgets.inactive.weak_bg_fill = egui::Color32::WHITE;
+    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
+    v.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, text);
+    v.widgets.inactive.rounding = egui::Rounding::same(6.0);
+    v.widgets.inactive.expansion = 0.0;
+    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(239, 246, 255);
+    v.widgets.hovered.weak_bg_fill = egui::Color32::from_rgb(239, 246, 255);
+    v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(147, 197, 253));
+    v.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(29, 78, 216));
+    v.widgets.hovered.rounding = egui::Rounding::same(6.0);
+    v.widgets.hovered.expansion = 0.0;
+    v.widgets.active.bg_fill = egui::Color32::from_rgb(219, 234, 254);
+    v.widgets.active.weak_bg_fill = egui::Color32::from_rgb(219, 234, 254);
+    v.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, blue);
+    v.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(30, 58, 138));
+    v.widgets.active.rounding = egui::Rounding::same(6.0);
+    v.widgets.open.bg_fill = egui::Color32::from_rgb(239, 246, 255);
+    v.widgets.open.weak_bg_fill = egui::Color32::from_rgb(239, 246, 255);
+    v.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, blue);
+    v.widgets.open.fg_stroke = egui::Stroke::new(1.0_f32, text);
+    v.widgets.open.rounding = egui::Rounding::same(6.0);
+    style.visuals = v;
+    ctx.set_style(style);
+}
+
 pub fn parse_tab(s: &str) -> Option<Tab> {
     match s.trim().to_ascii_lowercase().as_str() {
         "inspect" | "info" => Some(Tab::Inspect),
         "viewer" | "view" | "read" | "reader" => Some(Tab::Viewer),
-        "workbench" | "pages" | "pagestudio" | "studio" => Some(Tab::Workbench),
+        "workbench" | "pages" | "pagestudio" | "studio" => Some(Tab::Page),
         "page" => Some(Tab::Page),
         "images" => Some(Tab::Images),
         "meta" => Some(Tab::Meta),
@@ -2869,6 +2977,7 @@ pub fn launch(files: Vec<PathBuf>, tab: Option<Tab>, auto_detect: bool) -> anyho
         "PdfScalpel",
         opts,
         Box::new(move |cc| {
+            setup_theme(&cc.egui_ctx);
             let mut st = AppState::new_with(files, tab, auto_detect);
             match setup_fonts(&cc.egui_ctx) {
                 Some(p) => {
@@ -2899,6 +3008,7 @@ impl eframe::App for GuiApp {
 /// 无显示环境下自检：只跑界面逻辑，不创建窗口
 pub fn selftest(files: Vec<PathBuf>, tab: Option<Tab>, auto_detect: bool) -> anyhow::Result<()> {
     let ctx = egui::Context::default();
+    setup_theme(&ctx);
     let font = setup_fonts(&ctx);
     let mut st = AppState::new_with(files, tab, auto_detect);
     st.push_log(match font {
@@ -2928,7 +3038,6 @@ pub fn selftest(files: Vec<PathBuf>, tab: Option<Tab>, auto_detect: bool) -> any
         for t in [
             Tab::Inspect,
             Tab::Viewer,
-            Tab::Workbench,
             Tab::Page,
             Tab::Watermark,
             Tab::Annotate,
@@ -2947,6 +3056,10 @@ pub fn selftest(files: Vec<PathBuf>, tab: Option<Tab>, auto_detect: bool) -> any
                     _ => ViewerMode::Single,
                 };
                 st.view_key = None;
+            }
+            if t == Tab::Page {
+                // 第一轮顺带渲染“页面几何 / 合并工具…”窗口，确认它不会 panic。
+                st.show_page_tools = round == 0;
             }
             let out = ctx.run(egui::RawInput::default(), |c| paint(c, &mut st));
             shapes += out.shapes.len();
@@ -3082,5 +3195,50 @@ mod tests {
         assert_eq!(prev_spread_start(ViewerMode::Book, 4, 5), Some(2));
         assert_eq!(prev_spread_start(ViewerMode::Book, 2, 5), Some(1));
         assert_eq!(visible_range_label(ViewerMode::Book, 2, 5), "第 2–3 / 5 页");
+    }
+
+    #[test]
+    fn ctrl_wheel_changes_zoom_and_plain_wheel_does_not() {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(400.0, 300.0));
+        let mut zoom = 1.0f32;
+        let wheel = |modifiers: egui::Modifiers| egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, 50.0),
+            modifiers,
+        };
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            modifiers: egui::Modifiers {
+                ctrl: true,
+                ..Default::default()
+            },
+            events: vec![
+                egui::Event::PointerMoved(egui::pos2(200.0, 150.0)),
+                wheel(egui::Modifiers {
+                    ctrl: true,
+                    ..Default::default()
+                }),
+            ],
+            ..Default::default()
+        };
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                apply_ctrl_wheel(ui, &mut zoom, 0.25, 3.0);
+            });
+        });
+        assert!(zoom > 1.0, "Ctrl+滚轮向上应该放大，实际 {zoom}");
+        let before = zoom;
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            events: vec![wheel(egui::Modifiers::default())],
+            ..Default::default()
+        };
+        let _ = ctx.run(raw, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                apply_ctrl_wheel(ui, &mut zoom, 0.25, 3.0);
+            });
+        });
+        assert_eq!(zoom, before, "不按 Ctrl 的滚轮不应改变缩放");
     }
 }
