@@ -207,7 +207,7 @@ enum Cmd {
     Gui {
         /// 启动时载入的文件或目录
         inputs: Vec<PathBuf>,
-        /// 启动就打开的标签页：inspect/viewer/page/images/meta/watermark/annotate/stream/bookmarks
+        /// 启动就打开的标签页：inspect/viewer/workbench/page/images/meta/watermark/annotate/stream/bookmarks
         #[arg(long)]
         tab: Option<String>,
         /// 启动后立即执行一次水印识别

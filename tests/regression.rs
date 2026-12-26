@@ -2,7 +2,7 @@
 //! 不依赖仓库内样张，全部现场构造最小 PDF。
 
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream};
-use pdfscalpel::{bookmarks, images_export, jobs, meta, pdfops, stream, textops, watermark};
+use pdfscalpel::{bookmarks, images_export, jobs, meta, pagestudio, pdfops, stream, textops, watermark};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -608,5 +608,38 @@ fn destructive_actions_refuse_same_path_but_ordinary_edits_allow_it() {
     let err = bookmarks::run_import(&b, &tsv, &b, false).unwrap_err().to_string();
     assert!(err.contains("拒绝覆盖"), "{err}");
     assert_eq!(before_b, std::fs::read(&b).unwrap());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn page_plan_save_order_reorders_pages_and_validates() {
+    let mut doc = simple_pdf(4, "");
+    let ids = page_ids(&doc);
+    for (i, id) in ids.iter().enumerate() {
+        let text = format!("BT /F1 12 Tf 72 700 Td (Page {}) Tj ET", i + 1);
+        let cid = doc.add_object(Stream::new(Dictionary::new(), text.into_bytes()));
+        doc.get_dictionary_mut(*id)
+            .unwrap()
+            .set("Contents", Object::Reference(cid));
+    }
+    let dir = temp_dir("pagestudio");
+    let input = dir.join("in.pdf");
+    doc.save(&input).unwrap();
+    let out = dir.join("out.pdf");
+    let n = pagestudio::save_order(&input, &[2, 0, 3], &out).unwrap();
+    assert_eq!(n, 3);
+    let saved = Document::load(&out).unwrap();
+    let saved_ids: Vec<ObjectId> = saved.get_pages().into_values().collect();
+    assert_eq!(saved_ids.len(), 3);
+    for (i, &original) in [2usize, 0, 3].iter().enumerate() {
+        let content = String::from_utf8_lossy(&saved.get_page_content(saved_ids[i]).unwrap()).into_owned();
+        assert!(content.contains(&format!("(Page {})", original + 1)), "第 {i} 页应为原第 {} 页: {content}", original + 1);
+    }
+    // 重复页/越界页拒绝；失败不能留下目标文件。
+    let bad = dir.join("bad.pdf");
+    assert!(pagestudio::save_order(&input, &[0, 0], &bad).is_err());
+    assert!(!bad.exists());
+    assert!(pagestudio::save_order(&input, &[], &bad).is_err());
+    assert!(pagestudio::save_order(&input, &[9], &bad).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }

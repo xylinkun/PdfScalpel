@@ -3,9 +3,11 @@
 //! 界面只是薄薄一层：所有实际操作都走 jobs.rs，与命令行完全一致，
 //! 因此不会出现「GUI 能做、CLI 做不到」或两边结果不同的情况。
 
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use crate::jobs;
+use crate::pagestudio::{self, PagePlan};
 use crate::render;
 use crate::watermark;
 
@@ -20,6 +22,14 @@ pub enum Tab {
     Annotate,
     Stream,
     Bookmarks,
+    Workbench,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ViewerMode {
+    Single,
+    Double,
+    Book,
 }
 
 const ROLE_FILTERS: [watermark::Role; 3] = [
@@ -121,6 +131,64 @@ impl WmFilters {
     }
 }
 
+/// 一个 PDF 在「页面工作台」里的独立编辑会话。
+pub struct PageWork {
+    pub plan: PagePlan,
+    /// 缩略图缓存：下标是“原始页序号”。
+    pub thumbs: Vec<Option<egui::TextureHandle>>,
+    pub thumb_errors: Vec<Option<String>>,
+    pub range_input: String,
+    pub range_error: Option<String>,
+    /// Shift 连选的锚点：原始页序号。
+    pub anchor: Option<usize>,
+    pub out_path: String,
+    pub overwrite: bool,
+    /// 最近一次保存时对应的页序；用来判断是否还有未保存变更。
+    pub saved_order: Vec<usize>,
+    /// 正在被拖动的原始页序号。
+    pub dragging: Option<usize>,
+    pub notice: Option<String>,
+}
+
+impl PageWork {
+    pub fn new(file: &Path, total: usize) -> Self {
+        let stem = file
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| "document".into());
+        let default_out = file.with_file_name(format!("{stem}_edited.pdf"));
+        Self {
+            plan: PagePlan::new(total),
+            thumbs: vec![None; total],
+            thumb_errors: vec![None; total],
+            range_input: String::new(),
+            range_error: None,
+            anchor: None,
+            out_path: default_out.display().to_string(),
+            overwrite: false,
+            saved_order: (0..total).collect(),
+            dragging: None,
+            notice: None,
+        }
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.plan.order() != self.saved_order.as_slice()
+    }
+
+    fn rebase_after_overwrite(&mut self, total: usize) {
+        self.plan = PagePlan::new(total);
+        self.thumbs = vec![None; total];
+        self.thumb_errors = vec![None; total];
+        self.saved_order = (0..total).collect();
+        self.anchor = None;
+        self.dragging = None;
+        self.range_input.clear();
+        self.range_error = None;
+        self.notice = Some(format!("已覆盖原文件并重置为新基线（{total} 页）"));
+    }
+}
+
 pub struct AppState {
     pub files: Vec<PathBuf>,
     pub selected: usize,
@@ -183,9 +251,14 @@ pub struct AppState {
     pub view_page: usize,
     pub view_total: usize,
     pub view_zoom: f32,
+    pub view_mode: ViewerMode,
     pub view_tex: Option<egui::TextureHandle>,
-    pub view_key: Option<(PathBuf, usize, u32)>,
+    pub view_key: Option<(PathBuf, usize, u32, ViewerMode)>,
     pub view_error: Option<String>,
+
+    // PdfPageStudio 页面工作台
+    pub page_works: HashMap<PathBuf, PageWork>,
+    pub work_thumb_w: f32,
 
     // 内容流面板
     pub st_pattern: String,
@@ -243,7 +316,7 @@ fn open_pdf_dialog(st: &mut AppState, multi: bool) {
     let picked = pick_pdf_files(multi);
     if let Some(first) = picked.first().cloned() {
         st.add_files(picked);
-        if st.tab == Tab::Viewer {
+        if matches!(st.tab, Tab::Viewer | Tab::Workbench) {
             if let Some(i) = st.files.iter().position(|p| p == &first) {
                 st.selected = i;
             }
@@ -302,9 +375,12 @@ impl AppState {
             view_page: 1,
             view_total: 0,
             view_zoom: 1.0,
+            view_mode: ViewerMode::Single,
             view_tex: None,
             view_key: None,
             view_error: None,
+            page_works: HashMap::new(),
+            work_thumb_w: 150.0,
             st_pattern: String::new(),
             st_with: String::new(),
             st_pages: "1-".into(),
@@ -460,6 +536,7 @@ pub fn paint(ctx: &egui::Context, st: &mut AppState) {
             tab_button(ui, st, Tab::Bookmarks, "书签");
             // 新标签追加在最后，不改变原有标签的顺序和位置。
             tab_button(ui, st, Tab::Viewer, "PDF阅读");
+            tab_button(ui, st, Tab::Workbench, "页面工作台");
         });
     });
 
@@ -542,6 +619,8 @@ pub fn paint(ctx: &egui::Context, st: &mut AppState) {
     egui::CentralPanel::default().show(ctx, |ui| {
         if st.tab == Tab::Viewer {
             tab_viewer(ui, st);
+        } else if st.tab == Tab::Workbench {
+            tab_workbench(ui, st);
         } else {
             egui::ScrollArea::vertical().show(ui, |ui| match st.tab {
                 Tab::Inspect => tab_inspect(ui, st),
@@ -553,6 +632,7 @@ pub fn paint(ctx: &egui::Context, st: &mut AppState) {
                 Tab::Stream => tab_stream(ui, st),
                 Tab::Bookmarks => tab_bookmarks(ui, st),
                 Tab::Viewer => {}
+                Tab::Workbench => {}
             });
         }
     });
@@ -564,6 +644,914 @@ fn need_file(ui: &mut egui::Ui, st: &AppState) -> bool {
         return true;
     }
     false
+}
+
+fn limit_texture_size(img: image::RgbaImage, max_side: u32) -> image::RgbaImage {
+    let (w, h) = img.dimensions();
+    if w.max(h) <= max_side {
+        img
+    } else {
+        image::DynamicImage::ImageRgba8(img)
+            .thumbnail(max_side, max_side)
+            .to_rgba8()
+    }
+}
+
+fn ensure_page_work(st: &mut AppState, file: &Path) {
+    if st.page_works.contains_key(file) {
+        return;
+    }
+    match crate::pdfops::load(file) {
+        Ok(doc) => {
+            let total = doc.get_pages().len();
+            if total == 0 {
+                st.push_log(format!("页面工作台：{} 没有页面", file.display()));
+            } else {
+                st.page_works
+                    .insert(file.to_path_buf(), PageWork::new(file, total));
+            }
+        }
+        Err(e) => st.push_log(format!("页面工作台打开 {} 失败: {e}", file.display())),
+    }
+}
+
+fn ensure_work_thumbnails(st: &mut AppState, file: &Path, ctx: &egui::Context) {
+    let need: Vec<usize> = match st.page_works.get(file) {
+        Some(w) => w
+            .plan
+            .order()
+            .iter()
+            .copied()
+            .filter(|&o| {
+                o < w.thumbs.len() && w.thumbs[o].is_none() && w.thumb_errors[o].is_none()
+            })
+            .take(2)
+            .collect(),
+        None => return,
+    };
+    if need.is_empty() || !ensure_engine(st) {
+        return;
+    }
+    let loaded: std::result::Result<Vec<image::RgbaImage>, String> = {
+        let eng = st.engine.as_ref().expect("engine");
+        match eng.load(file) {
+            Ok(doc) => need
+                .iter()
+                .map(|&o| eng.render_rgba(&doc, o, 360).map_err(|e| e.to_string()))
+                .collect(),
+            Err(e) => Err(e.to_string()),
+        }
+    };
+    let Some(work) = st.page_works.get_mut(file) else {
+        return;
+    };
+    let max_tex = ctx
+        .input(|i| i.raw.max_texture_side)
+        .unwrap_or(2048)
+        .clamp(256, 8192) as u32;
+    let mut made = false;
+    match loaded {
+        Ok(images) => {
+            for (orig, img) in need.into_iter().zip(images) {
+                let img = limit_texture_size(img, max_tex);
+                let (w, h) = (img.width() as usize, img.height() as usize);
+                let ci = egui::ColorImage::from_rgba_unmultiplied([w, h], img.as_raw());
+                let tex = ctx.load_texture(
+                    format!("work_thumb_{}_{}", file.display(), orig),
+                    ci,
+                    egui::TextureOptions::LINEAR,
+                );
+                work.thumbs[orig] = Some(tex);
+                work.thumb_errors[orig] = None;
+                made = true;
+            }
+        }
+        Err(e) => {
+            for orig in need {
+                work.thumb_errors[orig] = Some(e.clone());
+            }
+        }
+    }
+    if made {
+        ctx.request_repaint();
+    }
+}
+
+fn insertion_slot(pointer: egui::Pos2, rects: &[(usize, egui::Rect)], len: usize) -> usize {
+    if rects.is_empty() {
+        return 0;
+    }
+    let mut best = 0usize;
+    let mut best_d = f32::INFINITY;
+    for (i, (_, r)) in rects.iter().enumerate() {
+        let d = r.center().distance_sq(pointer);
+        if d < best_d {
+            best_d = d;
+            best = i;
+        }
+    }
+    let r = rects[best].1;
+    (if pointer.x < r.center().x { best } else { best + 1 }).min(len)
+}
+
+fn workbench_left(ui: &mut egui::Ui, work: &mut PageWork) {
+    ui.strong("快速选择");
+    ui.weak("先选择页面，再执行操作。");
+    let total = work.plan.order().len();
+    const LABELS: [&str; 9] = [
+        "首页", "末页", "首尾", "前 2 页", "后 2 页", "奇数页", "偶数页", "全选", "反选",
+    ];
+    egui::Grid::new("page_quick_select")
+        .num_columns(3)
+        .spacing([4.0, 4.0])
+        .show(ui, |ui| {
+            for (i, label) in LABELS.iter().enumerate() {
+                if ui
+                    .add_sized([46.0, 26.0], egui::Button::new(*label))
+                    .clicked()
+                {
+                    work.range_error = None;
+                    let positions: Vec<usize> = match i {
+                        0 => vec![0],
+                        1 => vec![total - 1],
+                        2 => {
+                            if total == 1 {
+                                vec![0]
+                            } else {
+                                vec![0, total - 1]
+                            }
+                        }
+                        3 => (0..total.min(2)).collect(),
+                        4 => (total.saturating_sub(2)..total).collect(),
+                        5 => (0..total).step_by(2).collect(),
+                        6 => (1..total).step_by(2).collect(),
+                        7 => (0..total).collect(),
+                        _ => Vec::new(),
+                    };
+                    if i == 7 {
+                        work.plan.select_all();
+                        work.anchor = work.plan.order().first().copied();
+                    } else if i == 8 {
+                        work.plan.invert_selection();
+                        work.anchor = None;
+                    } else {
+                        work.plan.select_positions(&positions);
+                        work.anchor = positions
+                            .first()
+                            .and_then(|&p| work.plan.order().get(p).copied());
+                    }
+                }
+                if (i + 1) % 3 == 0 {
+                    ui.end_row();
+                }
+            }
+        });
+    ui.separator();
+    ui.strong("自定义范围");
+    let mut apply = false;
+    ui.horizontal(|ui| {
+        let resp = ui.add(
+            egui::TextEdit::singleline(&mut work.range_input)
+                .desired_width(84.0)
+                .hint_text("1-3,5,8-"),
+        );
+        if ui.button("选择").clicked() {
+            apply = true;
+        }
+        if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            apply = true;
+        }
+    });
+    if apply {
+        match pagestudio::parse_page_range(work.range_input.trim(), total) {
+            Ok(positions) => {
+                work.plan.select_positions(&positions);
+                work.anchor = positions
+                    .first()
+                    .and_then(|&p| work.plan.order().get(p).copied());
+                work.range_error = None;
+            }
+            Err(e) => work.range_error = Some(e),
+        }
+    }
+    ui.weak("支持 1-3,5,8-；-1=末页；-2--1=最后两页。回车或点「选择」生效。");
+    if let Some(err) = &work.range_error {
+        ui.colored_label(egui::Color32::from_rgb(220, 90, 60), err);
+    }
+    ui.separator();
+    ui.weak("快捷键：Ctrl+Z 撤销 / Ctrl+Y 重做 / Ctrl+S 保存 / Del 删除所选");
+}
+
+fn workbench_center(
+    ui: &mut egui::Ui,
+    work: &mut PageWork,
+    mut thumb_w: f32,
+    engine_ok: bool,
+) -> f32 {
+    let order = work.plan.order().to_vec();
+    let total = order.len();
+    let selected = work.plan.selected().clone();
+    let selected_count = work.plan.selected().len();
+    ui.horizontal(|ui| {
+        ui.strong("页面");
+        ui.label(format!("共 {total} 页"));
+        ui.strong(format!("已选 {selected_count} 页"));
+    });
+    ui.horizontal(|ui| {
+        ui.label("缩略图大小");
+        ui.add(egui::Slider::new(&mut thumb_w, 96.0..=240.0).show_value(false));
+    });
+    ui.weak("点击缩略图选择；Shift 连选，Ctrl 增减；拖动可调整顺序。保存前不会修改原文件。");
+    let loaded = order
+        .iter()
+        .filter(|&&o| work.thumbs.get(o).and_then(|t| t.as_ref()).is_some())
+        .count();
+    let failed = order
+        .iter()
+        .filter(|&&o| work.thumb_errors.get(o).and_then(|e| e.as_ref()).is_some())
+        .count();
+    if !engine_ok {
+        ui.colored_label(
+            egui::Color32::from_rgb(220, 140, 40),
+            "未找到 pdfium：缩略图不可用，但仍可选择、调整页序并保存。",
+        );
+    } else if loaded + failed < total {
+        ui.weak(format!("正在渲染缩略图 {}/{}", loaded + failed, total));
+        ui.ctx().request_repaint();
+    }
+    let blue = egui::Color32::from_rgb(37, 99, 235);
+    let sel_bg = egui::Color32::from_rgb(239, 246, 255);
+    let border = egui::Color32::from_rgb(203, 213, 225);
+    let sub_text = egui::Color32::from_rgb(100, 116, 139);
+    let mut card_rects: Vec<(usize, egui::Rect)> = Vec::new();
+    let mut click_actions: Vec<(usize, egui::Modifiers)> = Vec::new();
+    let mut drag_start: Option<usize> = None;
+    if work.dragging.is_some() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    }
+    egui::ScrollArea::vertical()
+        .id_salt("page_studio_grid")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(12.0, 14.0);
+            ui.horizontal_wrapped(|ui| {
+                for (pos, &orig) in order.iter().enumerate() {
+                    let is_selected = selected.contains(&orig);
+                    let aspect = work
+                        .thumbs
+                        .get(orig)
+                        .and_then(|t| t.as_ref())
+                        .map(|t| {
+                            let s = t.size_vec2();
+                            s.y / s.x.max(1.0)
+                        })
+                        .unwrap_or(1.414);
+                    let pad = 4.0;
+                    let card_w = thumb_w.clamp(96.0, 240.0);
+                    let inner_w = (card_w - pad * 2.0).max(20.0);
+                    let inner_h = (inner_w * aspect).clamp(inner_w * 0.45, inner_w * 2.5);
+                    let card_h = inner_h + pad * 2.0 + 26.0;
+                    let (rect, response) = ui.allocate_exact_size(
+                        egui::vec2(card_w, card_h),
+                        egui::Sense::click_and_drag(),
+                    );
+                    let painter = ui.painter();
+                    painter.rect_filled(
+                        rect,
+                        5.0,
+                        if is_selected { sel_bg } else { egui::Color32::WHITE },
+                    );
+                    painter.rect_stroke(
+                        rect,
+                        5.0,
+                        egui::Stroke::new(
+                            if is_selected { 2.0_f32 } else { 1.0_f32 },
+                            if is_selected { blue } else { border },
+                        ),
+                    );
+                    let img_rect = egui::Rect::from_min_size(
+                        rect.min + egui::vec2(pad, pad),
+                        egui::vec2(inner_w, inner_h),
+                    );
+                    let thumb_err = work
+                        .thumb_errors
+                        .get(orig)
+                        .and_then(|e| e.as_ref());
+                    if let Some(tex) = work.thumbs.get(orig).and_then(|t| t.as_ref()) {
+                        painter.image(
+                            tex.id(),
+                            img_rect,
+                            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                            egui::Color32::WHITE,
+                        );
+                    } else {
+                        painter.rect_filled(
+                            img_rect,
+                            2.0,
+                            egui::Color32::from_rgb(241, 245, 249),
+                        );
+                        let msg = if thumb_err.is_some() || !engine_ok {
+                            "无预览"
+                        } else {
+                            "加载中…"
+                        };
+                        painter.text(
+                            img_rect.center(),
+                            egui::Align2::CENTER_CENTER,
+                            msg,
+                            egui::FontId::proportional(12.0),
+                            sub_text,
+                        );
+                    }
+                    painter.text(
+                        egui::pos2(rect.center().x, rect.max.y - 15.0),
+                        egui::Align2::CENTER_CENTER,
+                        if is_selected {
+                            format!("{}  已选", pos + 1)
+                        } else {
+                            format!("{}", pos + 1)
+                        },
+                        egui::FontId::proportional(13.0),
+                        if is_selected { blue } else { sub_text },
+                    );
+                    if is_selected {
+                        let c = egui::pos2(rect.max.x - 14.0, rect.min.y + 14.0);
+                        painter.circle_filled(c, 9.0, blue);
+                        painter.text(
+                            c,
+                            egui::Align2::CENTER_CENTER,
+                            "✓",
+                            egui::FontId::proportional(12.0),
+                            egui::Color32::WHITE,
+                        );
+                    }
+                    let hover = match thumb_err {
+                        Some(e) => format!("原第 {} 页\n无预览：{e}", orig + 1),
+                        None => format!("原第 {} 页", orig + 1),
+                    };
+                    let response = response.on_hover_text(hover);
+                    if response.clicked() {
+                        let mods = ui.input(|i| i.modifiers);
+                        click_actions.push((orig, mods));
+                    }
+                    if response.drag_started() {
+                        drag_start = Some(orig);
+                    }
+                    card_rects.push((orig, rect));
+                }
+            });
+        });
+    for (orig, mods) in click_actions {
+        let Some(pos) = work.plan.position_of(orig) else {
+            continue;
+        };
+        if mods.shift {
+            if let Some(anchor_pos) = work.anchor.and_then(|a| work.plan.position_of(a)) {
+                let (lo, hi) = if anchor_pos <= pos {
+                    (anchor_pos, pos)
+                } else {
+                    (pos, anchor_pos)
+                };
+                let positions: Vec<usize> = (lo..=hi).collect();
+                work.plan.select_positions(&positions);
+            } else {
+                work.plan.select_positions(&[pos]);
+                work.anchor = Some(orig);
+            }
+        } else if mods.command {
+            work.plan.toggle_original(orig);
+            work.anchor = Some(orig);
+        } else {
+            work.plan.select_positions(&[pos]);
+            work.anchor = Some(orig);
+        }
+    }
+    if let Some(orig) = drag_start {
+        if work.plan.order().contains(&orig) {
+            work.dragging = Some(orig);
+        }
+    }
+    if let Some(orig) = work.dragging {
+        let pointer = ui.input(|i| i.pointer.latest_pos());
+        let slot = pointer.map(|p| insertion_slot(p, &card_rects, work.plan.order().len()));
+        let released = ui.input(|i| i.pointer.any_released());
+        if released {
+            work.dragging = None;
+            if let Some(slot) = slot {
+                let res = if work.plan.selected().contains(&orig) {
+                    work.plan.move_selected_to_slot(slot)
+                } else {
+                    work.plan.move_single_to_slot(orig, slot)
+                };
+                if let Err(e) = res {
+                    work.notice = Some(format!("移动失败: {e}"));
+                }
+            }
+        } else if let Some(slot) = slot {
+            ui.label(format!(
+                "正在拖动原第 {} 页：松开会放到第 {} 个位置",
+                orig + 1,
+                slot + 1
+            ));
+            ui.ctx().request_repaint();
+        }
+    }
+    thumb_w
+}
+
+fn page_work_error(work: &mut PageWork, msg: impl Into<String>) {
+    work.notice = Some(msg.into());
+}
+
+fn workbench_try_save(work: &mut PageWork, file: &Path) {
+    let target = if work.overwrite {
+        file.to_path_buf()
+    } else {
+        let s = work.out_path.trim();
+        if s.is_empty() {
+            page_work_error(work, "请填写输出路径");
+            return;
+        }
+        PathBuf::from(s)
+    };
+    if !work.overwrite && crate::safeio::same_file(&target, file) {
+        page_work_error(work, "要覆盖原文件，请选择「覆盖原文件」并确认");
+        return;
+    }
+    if work.overwrite {
+        let r = rfd::MessageDialog::new()
+            .set_title("确认覆盖原文件")
+            .set_description(format!("将覆盖原文件且无法恢复：\n{}", file.display()))
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .set_level(rfd::MessageLevel::Warning)
+            .show();
+        if r != rfd::MessageDialogResult::Yes {
+            return;
+        }
+    } else if target.exists() {
+        let r = rfd::MessageDialog::new()
+            .set_title("确认替换目标文件")
+            .set_description(format!("目标文件已存在，是否替换？\n{}", target.display()))
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .set_level(rfd::MessageLevel::Warning)
+            .show();
+        if r != rfd::MessageDialogResult::Yes {
+            return;
+        }
+    }
+    match pagestudio::save_order(file, work.plan.order(), &target) {
+        Ok(n) => {
+            if work.overwrite {
+                work.rebase_after_overwrite(n);
+            } else {
+                work.saved_order = work.plan.order().to_vec();
+            }
+            work.notice = Some(format!("已保存 {n} 页 -> {}", target.display()));
+        }
+        Err(e) => page_work_error(work, format!("保存失败: {e}")),
+    }
+}
+
+fn workbench_extract(work: &mut PageWork, file: &Path) {
+    let selected = work.plan.selected().clone();
+    if selected.is_empty() {
+        page_work_error(work, "请先选择要提取的页面");
+        return;
+    }
+    let order: Vec<usize> = work
+        .plan
+        .order()
+        .iter()
+        .copied()
+        .filter(|p| selected.contains(p))
+        .collect();
+    let stem = file
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "document".into());
+    let default = file.with_file_name(format!("{stem}_selected.pdf"));
+    let picked = rfd::FileDialog::new()
+        .add_filter("PDF", &["pdf"])
+        .set_directory(file.parent().unwrap_or_else(|| Path::new(".")))
+        .set_file_name(default.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default())
+        .save_file();
+    let Some(target) = picked else {
+        return;
+    };
+    if crate::safeio::same_file(&target, file) {
+        page_work_error(work, "提取只能另存为新文件，不能覆盖原文");
+        return;
+    }
+    match pagestudio::save_order(file, &order, &target) {
+        Ok(n) => work.notice = Some(format!("已提取 {n} 页 -> {}", target.display())),
+        Err(e) => page_work_error(work, format!("提取失败: {e}")),
+    }
+}
+
+fn workbench_right(ui: &mut egui::Ui, work: &mut PageWork, file: &Path) {
+    ui.strong("页面操作");
+    ui.weak("对当前选择生效；操作可撤销。");
+    ui.horizontal(|ui| {
+        if ui
+            .add_enabled(work.plan.can_undo(), egui::Button::new("撤销"))
+            .clicked()
+        {
+            if work.plan.undo() {
+                work.anchor = None;
+            }
+        }
+        if ui
+            .add_enabled(work.plan.can_redo(), egui::Button::new("重做"))
+            .clicked()
+        {
+            if work.plan.redo() {
+                work.anchor = None;
+            }
+        }
+        if ui
+            .add_enabled(work.plan.is_modified(), egui::Button::new("还原"))
+            .clicked()
+        {
+            work.plan.reset();
+            work.anchor = None;
+        }
+    });
+    ui.separator();
+    let has_sel = !work.plan.selected().is_empty();
+    let mut action = "";
+    if ui
+        .add_enabled(
+            has_sel,
+            egui::Button::new(
+                egui::RichText::new("删除所选").color(egui::Color32::from_rgb(185, 28, 28)),
+            )
+            .fill(egui::Color32::from_rgb(254, 226, 226)),
+        )
+        .on_hover_text("至少保留 1 页；快捷键 Del")
+        .clicked()
+    {
+        action = "delete";
+    }
+    if ui
+        .add_enabled(has_sel, egui::Button::new("仅保留所选"))
+        .clicked()
+    {
+        action = "keep";
+    }
+    if ui
+        .add_enabled(has_sel, egui::Button::new("提取所选为新 PDF…"))
+        .clicked()
+    {
+        action = "extract";
+    }
+    ui.horizontal(|ui| {
+        if ui
+            .add_enabled(has_sel, egui::Button::new("移到开头"))
+            .clicked()
+        {
+            action = "start";
+        }
+        if ui
+            .add_enabled(has_sel, egui::Button::new("移到末尾"))
+            .clicked()
+        {
+            action = "end";
+        }
+    });
+    match action {
+        "delete" => match work.plan.delete_selected() {
+            Ok(_) => work.anchor = None,
+            Err(e) => page_work_error(work, e),
+        },
+        "keep" => match work.plan.keep_only_selected() {
+            Ok(_) => work.anchor = None,
+            Err(e) => page_work_error(work, e),
+        },
+        "extract" => workbench_extract(work, file),
+        "start" => match work.plan.move_selected_to_start() {
+            Ok(_) => {}
+            Err(e) => page_work_error(work, e),
+        },
+        "end" => match work.plan.move_selected_to_end() {
+            Ok(_) => {}
+            Err(e) => page_work_error(work, e),
+        },
+        _ => {}
+    }
+    ui.weak("例：选「末页」→ 删除所选；选「后 2 页」→ 删除所选；选「首尾」→ 删除所选。");
+    ui.separator();
+    ui.strong("输出与保存");
+    let mut overwrite_changed = false;
+    ui.add_enabled_ui(!work.overwrite, |ui| {
+        ui.label("输出文件名");
+        ui.add(egui::TextEdit::singleline(&mut work.out_path).desired_width(210.0));
+        if ui.small_button("另存为…").clicked() {
+            let stem = file
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_else(|| "document".into());
+            if let Some(p) = rfd::FileDialog::new()
+                .add_filter("PDF", &["pdf"])
+                .set_directory(file.parent().unwrap_or_else(|| Path::new(".")))
+                .set_file_name(format!("{stem}_edited.pdf"))
+                .save_file()
+            {
+                work.out_path = p.display().to_string();
+                work.overwrite = false;
+            }
+        }
+    });
+    if ui
+        .radio_value(&mut work.overwrite, false, "另存为新文件（推荐）")
+        .changed()
+    {
+        overwrite_changed = true;
+    }
+    if ui
+        .radio_value(&mut work.overwrite, true, "覆盖原文件")
+        .changed()
+    {
+        overwrite_changed = true;
+    }
+    let _ = overwrite_changed;
+    if work.overwrite {
+        ui.colored_label(
+            egui::Color32::from_rgb(185, 28, 28),
+            "保存前会再次确认：将覆盖原文件且无法恢复。",
+        );
+    }
+    let save_clicked = ui
+        .add_sized(
+            [ui.available_width(), 36.0],
+            egui::Button::new(
+                egui::RichText::new("保存 PDF").color(egui::Color32::WHITE).strong(),
+            )
+            .fill(egui::Color32::from_rgb(37, 99, 235)),
+        )
+        .clicked();
+    if save_clicked {
+        workbench_try_save(work, file);
+    }
+    if let Some(notice) = &work.notice {
+        ui.label(notice);
+    }
+    ui.separator();
+    ui.strong("操作记录");
+    let history = work.plan.history();
+    if history.is_empty() {
+        ui.weak("尚未修改。删除、移动等操作会显示在这里，可逐步撤销。");
+    } else {
+        for line in history.iter().rev().take(8) {
+            ui.label(line);
+        }
+    }
+}
+
+fn tab_workbench(ui: &mut egui::Ui, st: &mut AppState) {
+    // 左侧文件列表里已移除的文档，对应的工作台会话也一并释放。
+    let files_now = st.files.clone();
+    st.page_works.retain(|p, _| files_now.iter().any(|f| f == p));
+    if st.files.is_empty() {
+        ui.heading("PDF 页面工作台");
+        ui.colored_label(egui::Color32::from_rgb(220, 140, 40), "还没有打开 PDF。");
+        if ui.button("打开 PDF…").clicked() {
+            open_pdf_dialog(st, true);
+        }
+        ui.weak("也可以把多个 PDF 拖进窗口，每个文件会有独立的页面计划与撤销历史。");
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        let n = st.files.len();
+        for i in 0..n {
+            let p = st.files[i].clone();
+            let name = p
+                .file_name()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let dirty = st.page_works.get(&p).map(|w| w.is_dirty()).unwrap_or(false);
+            let label = if dirty {
+                format!("{name} •")
+            } else {
+                name
+            };
+            if ui.selectable_label(st.selected == i, label).clicked() {
+                st.selected = i;
+            }
+        }
+        if ui.button("打开 PDF…").clicked() {
+            open_pdf_dialog(st, true);
+        }
+    });
+    ui.separator();
+    let file = match st.one() {
+        Some(f) => f,
+        None => return,
+    };
+    ensure_page_work(st, &file);
+    if !st.page_works.contains_key(&file) {
+        ui.weak("当前文件无法作为页面计划打开，详见日志。");
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    ensure_work_thumbnails(st, &file, &ctx);
+    let engine_ok = st.engine.is_some();
+
+    // 键盘快捷键：仅在当前没有文本输入框获得焦点时生效。
+    if !ui.ctx().wants_keyboard_input() {
+        let (undo, redo, save, del) = ui.input(|i| {
+            let cmd = i.modifiers.command;
+            (
+                cmd && i.key_pressed(egui::Key::Z),
+                cmd && i.key_pressed(egui::Key::Y),
+                cmd && i.key_pressed(egui::Key::S),
+                i.key_pressed(egui::Key::Delete),
+            )
+        });
+        if let Some(work) = st.page_works.get_mut(&file) {
+            if undo && work.plan.undo() {
+                work.anchor = None;
+            }
+            if redo && work.plan.redo() {
+                work.anchor = None;
+            }
+            if del {
+                if let Err(e) = work.plan.delete_selected() {
+                    page_work_error(work, e);
+                }
+            }
+            if save {
+                workbench_try_save(work, &file);
+            }
+        }
+    }
+
+    let total_w = ui.available_width().max(600.0);
+    let left_w = 152.0f32;
+    let right_w = 236.0f32;
+    let mid_w = (total_w - left_w - right_w - 28.0).max(220.0);
+    let h = ui.available_height().max(320.0);
+    ui.horizontal_top(|ui| {
+        ui.allocate_ui_with_layout(
+            egui::vec2(left_w, h),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                if let Some(work) = st.page_works.get_mut(&file) {
+                    workbench_left(ui, work);
+                }
+            },
+        );
+        ui.separator();
+        let mut new_thumb_w = st.work_thumb_w;
+        ui.allocate_ui_with_layout(
+            egui::vec2(mid_w, h),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                if let Some(work) = st.page_works.get_mut(&file) {
+                    new_thumb_w = workbench_center(ui, work, st.work_thumb_w, engine_ok);
+                }
+            },
+        );
+        ui.separator();
+        ui.allocate_ui_with_layout(
+            egui::vec2(right_w, h),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                if let Some(work) = st.page_works.get_mut(&file) {
+                    workbench_right(ui, work, &file);
+                }
+            },
+        );
+        st.work_thumb_w = new_thumb_w;
+    });
+}
+
+fn spread_start(mode: ViewerMode, page: usize, total: usize) -> usize {
+    let page = page.clamp(1, total.max(1));
+    match mode {
+        ViewerMode::Single => page,
+        ViewerMode::Double => {
+            if page % 2 == 1 { page } else { (page - 1).max(1) }
+        }
+        ViewerMode::Book => {
+            if page <= 1 {
+                1
+            } else if page % 2 == 0 {
+                page
+            } else {
+                page - 1
+            }
+        }
+    }
+}
+
+/// 当前视图起始页对应的页面（1-based）。
+fn spread_pages(mode: ViewerMode, start: usize, total: usize) -> Vec<usize> {
+    let start = spread_start(mode, start, total);
+    match mode {
+        ViewerMode::Single => vec![start],
+        ViewerMode::Double => {
+            if start + 1 <= total {
+                vec![start, start + 1]
+            } else {
+                vec![start]
+            }
+        }
+        ViewerMode::Book => {
+            if start == 1 {
+                vec![1]
+            } else if start + 1 <= total {
+                vec![start, start + 1]
+            } else {
+                vec![start]
+            }
+        }
+    }
+}
+
+fn next_spread_start(mode: ViewerMode, start: usize, total: usize) -> Option<usize> {
+    let start = spread_start(mode, start, total);
+    let next = match mode {
+        ViewerMode::Single => start + 1,
+        ViewerMode::Double => start + 2,
+        ViewerMode::Book => {
+            if start == 1 {
+                2
+            } else {
+                start + 2
+            }
+        }
+    };
+    (next <= total && next > start).then_some(next)
+}
+
+fn prev_spread_start(mode: ViewerMode, start: usize, total: usize) -> Option<usize> {
+    let start = spread_start(mode, start, total);
+    if start <= 1 {
+        return None;
+    }
+    match mode {
+        ViewerMode::Single => Some(start - 1),
+        ViewerMode::Double => Some((start - 2).max(1)),
+        ViewerMode::Book => Some(if start == 2 { 1 } else { (start - 2).max(1) }),
+    }
+}
+
+fn visible_range_label(mode: ViewerMode, start: usize, total: usize) -> String {
+    let pages = spread_pages(mode, start, total);
+    match (pages.first(), pages.last()) {
+        (Some(a), Some(b)) if a != b => format!("第 {a}–{b} / {total} 页"),
+        (Some(a), _) => format!("第 {a} / {total} 页"),
+        _ => format!("0 / {total} 页"),
+    }
+}
+
+fn render_viewer_spread(
+    eng: &render::Engine,
+    doc: &pdfium_render::prelude::PdfDocument<'_>,
+    mode: ViewerMode,
+    start: usize,
+    total: usize,
+    target_width: u32,
+    gap: u32,
+) -> anyhow::Result<image::RgbaImage> {
+    let pages = spread_pages(mode, start, total);
+    if mode == ViewerMode::Single {
+        return eng.render_rgba(doc, pages[0] - 1, target_width);
+    }
+    let (left_idx, right_idx) = if mode == ViewerMode::Book && spread_start(mode, start, total) == 1 {
+        (None, Some(1))
+    } else {
+        (pages.first().copied(), pages.get(1).copied())
+    };
+    let left = match left_idx {
+        Some(p) => Some(eng.render_rgba(doc, p - 1, target_width)?),
+        None => None,
+    };
+    let right = match right_idx {
+        Some(p) => Some(eng.render_rgba(doc, p - 1, target_width)?),
+        None => None,
+    };
+    let h = left
+        .as_ref()
+        .map(|i| i.height())
+        .unwrap_or(0)
+        .max(right.as_ref().map(|i| i.height()).unwrap_or(0))
+        .max(1);
+    let canvas_w = target_width.saturating_mul(2).saturating_add(gap);
+    let mut canvas = image::RgbaImage::from_pixel(
+        canvas_w,
+        h,
+        image::Rgba([226, 230, 236, 255]),
+    );
+    if let Some(img) = left {
+        let y = ((h as i64 - img.height() as i64) / 2).max(0);
+        image::imageops::replace(&mut canvas, &img, 0, y);
+    }
+    if let Some(img) = right {
+        let y = ((h as i64 - img.height() as i64) / 2).max(0);
+        image::imageops::replace(&mut canvas, &img, (target_width + gap) as i64, y);
+    }
+    Ok(canvas)
 }
 
 fn tab_viewer(ui: &mut egui::Ui, st: &mut AppState) {
@@ -621,7 +1609,7 @@ fn tab_viewer(ui: &mut egui::Ui, st: &mut AppState) {
         return;
     }
     st.view_total = total;
-    st.view_page = st.view_page.clamp(1, total);
+    st.view_page = spread_start(st.view_mode, st.view_page, total);
 
     // 左/右方向键翻页（阅读页没有文本输入框，不会抢输入焦点）。
     let (go_prev, go_next) = ui.input(|i| {
@@ -630,21 +1618,39 @@ fn tab_viewer(ui: &mut egui::Ui, st: &mut AppState) {
             i.key_pressed(egui::Key::ArrowRight) || i.key_pressed(egui::Key::PageDown),
         )
     });
-    if go_prev && st.view_page > 1 {
-        st.view_page -= 1;
+    if go_prev {
+        if let Some(p) = prev_spread_start(st.view_mode, st.view_page, total) {
+            st.view_page = p;
+        }
     }
-    if go_next && st.view_page < total {
-        st.view_page += 1;
+    if go_next {
+        if let Some(p) = next_spread_start(st.view_mode, st.view_page, total) {
+            st.view_page = p;
+        }
     }
 
     ui.horizontal(|ui| {
-        if ui.button("◀ 上一页").clicked() && st.view_page > 1 {
-            st.view_page -= 1;
+        if ui.button("◀ 上一页").clicked() {
+            if let Some(p) = prev_spread_start(st.view_mode, st.view_page, total) {
+                st.view_page = p;
+            }
         }
-        if ui.button("下一页 ▶").clicked() && st.view_page < total {
-            st.view_page += 1;
+        if ui.button("下一页 ▶").clicked() {
+            if let Some(p) = next_spread_start(st.view_mode, st.view_page, total) {
+                st.view_page = p;
+            }
         }
-        ui.label(format!("第 {} / {} 页", st.view_page, total));
+        ui.label(visible_range_label(st.view_mode, st.view_page, total));
+        ui.separator();
+        ui.label("视图");
+        let old_mode = st.view_mode;
+        ui.selectable_value(&mut st.view_mode, ViewerMode::Single, "单页");
+        ui.selectable_value(&mut st.view_mode, ViewerMode::Double, "双页");
+        ui.selectable_value(&mut st.view_mode, ViewerMode::Book, "书籍");
+        if st.view_mode != old_mode {
+            st.view_page = spread_start(st.view_mode, st.view_page, total);
+            st.view_error = None;
+        }
         ui.separator();
         ui.label("缩放");
         if ui.button("−").clicked() {
@@ -659,23 +1665,47 @@ fn tab_viewer(ui: &mut egui::Ui, st: &mut AppState) {
         }
         ui.label(format!("{:.0}%", st.view_zoom * 100.0));
     });
-    ui.weak("缩放 100% = 适应可用宽度；左/右方向键翻页。");
+    st.view_page = spread_start(st.view_mode, st.view_page, total);
+    ui.weak("单页 / 双页 / 书籍视图；缩放 100% = 适应可用宽度；左/右方向键翻页。");
 
     let ppp = ui.ctx().pixels_per_point().max(0.5);
     let avail_w = ui.available_width().max(160.0);
-    let target = (((avail_w * ppp * st.view_zoom) / 16.0).round().max(1.0) * 16.0)
-        .clamp(160.0, 4096.0) as u32;
-    let key = (file.clone(), st.view_page, target);
+    let gap_pt = if st.view_mode == ViewerMode::Single { 0.0 } else { 12.0 };
+    let page_avail = if st.view_mode == ViewerMode::Single {
+        avail_w
+    } else {
+        ((avail_w - gap_pt) / 2.0).max(120.0)
+    };
+    let target = (((page_avail * ppp * st.view_zoom) / 16.0).round().max(1.0) * 16.0)
+        .clamp(120.0, 4096.0) as u32;
+    let gap = (gap_pt * ppp).round() as u32;
+    let key = (file.clone(), st.view_page, target, st.view_mode);
     if st.view_key.as_ref() != Some(&key) {
         st.view_key = Some(key);
         st.view_error = None;
         let rendered = {
             let eng = st.engine.as_ref().expect("engine");
             eng.load(&file)
-                .and_then(|doc| eng.render_rgba(&doc, st.view_page - 1, target))
+                .and_then(|doc| {
+                    render_viewer_spread(
+                        eng,
+                        &doc,
+                        st.view_mode,
+                        st.view_page,
+                        total,
+                        target,
+                        gap,
+                    )
+                })
         };
         match rendered {
             Ok(img) => {
+                let max_tex = ui
+                    .ctx()
+                    .input(|i| i.raw.max_texture_side)
+                    .unwrap_or(2048)
+                    .clamp(256, 8192) as u32;
+                let img = limit_texture_size(img, max_tex);
                 let (w, h) = (img.width() as usize, img.height() as usize);
                 let ci = egui::ColorImage::from_rgba_unmultiplied([w, h], img.as_raw());
                 st.view_tex = Some(ui.ctx().load_texture(
@@ -1802,6 +2832,7 @@ pub fn parse_tab(s: &str) -> Option<Tab> {
     match s.trim().to_ascii_lowercase().as_str() {
         "inspect" | "info" => Some(Tab::Inspect),
         "viewer" | "view" | "read" | "reader" => Some(Tab::Viewer),
+        "workbench" | "pages" | "pagestudio" | "studio" => Some(Tab::Workbench),
         "page" => Some(Tab::Page),
         "images" => Some(Tab::Images),
         "meta" => Some(Tab::Meta),
@@ -1893,10 +2924,11 @@ pub fn selftest(files: Vec<PathBuf>, tab: Option<Tab>, auto_detect: bool) -> any
 
     let mut shapes = 0usize;
     let mut frames = 0usize;
-    for _ in 0..4 {
+    for round in 0..4 {
         for t in [
             Tab::Inspect,
             Tab::Viewer,
+            Tab::Workbench,
             Tab::Page,
             Tab::Watermark,
             Tab::Annotate,
@@ -1906,6 +2938,16 @@ pub fn selftest(files: Vec<PathBuf>, tab: Option<Tab>, auto_detect: bool) -> any
             Tab::Meta,
         ] {
             st.tab = t;
+            if t == Tab::Viewer {
+                // 自检覆盖三种视图：单页、双页、书籍（第四轮再回单页）。
+                st.view_mode = match round {
+                    0 => ViewerMode::Single,
+                    1 => ViewerMode::Double,
+                    2 => ViewerMode::Book,
+                    _ => ViewerMode::Single,
+                };
+                st.view_key = None;
+            }
             let out = ctx.run(egui::RawInput::default(), |c| paint(c, &mut st));
             shapes += out.shapes.len();
             frames += 1;
@@ -2014,5 +3056,31 @@ mod tests {
         assert!(f.matches(&text), "文字筛选应不区分大小写");
         f.clear_all();
         assert!(f.matches(&image) && !f.any_active());
+    }
+
+    #[test]
+    fn viewer_modes_single_double_and_book_navigate_by_spread() {
+        assert_eq!(spread_start(ViewerMode::Single, 4, 6), 4);
+        assert_eq!(spread_pages(ViewerMode::Single, 4, 6), vec![4]);
+
+        assert_eq!(spread_start(ViewerMode::Double, 2, 6), 1);
+        assert_eq!(spread_start(ViewerMode::Double, 6, 6), 5);
+        assert_eq!(spread_pages(ViewerMode::Double, 1, 6), vec![1, 2]);
+        assert_eq!(spread_pages(ViewerMode::Double, 5, 6), vec![5, 6]);
+        assert_eq!(next_spread_start(ViewerMode::Double, 1, 6), Some(3));
+        assert_eq!(next_spread_start(ViewerMode::Double, 5, 6), None);
+        assert_eq!(prev_spread_start(ViewerMode::Double, 5, 6), Some(3));
+        assert_eq!(prev_spread_start(ViewerMode::Double, 1, 6), None);
+
+        // 书籍视图：封面单独一页，之后是 (2,3)、(4,5)…
+        assert_eq!(spread_pages(ViewerMode::Book, 1, 5), vec![1]);
+        assert_eq!(spread_pages(ViewerMode::Book, 4, 5), vec![4, 5]);
+        assert_eq!(spread_pages(ViewerMode::Book, 5, 5), vec![4, 5]);
+        assert_eq!(next_spread_start(ViewerMode::Book, 1, 5), Some(2));
+        assert_eq!(next_spread_start(ViewerMode::Book, 2, 5), Some(4));
+        assert_eq!(next_spread_start(ViewerMode::Book, 4, 5), None);
+        assert_eq!(prev_spread_start(ViewerMode::Book, 4, 5), Some(2));
+        assert_eq!(prev_spread_start(ViewerMode::Book, 2, 5), Some(1));
+        assert_eq!(visible_range_label(ViewerMode::Book, 2, 5), "第 2–3 / 5 页");
     }
 }

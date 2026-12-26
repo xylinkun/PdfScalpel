@@ -8,6 +8,7 @@ pub mod images_export;
 pub mod imgpdf;
 pub mod jobs;
 pub mod meta;
+pub mod pagestudio;
 pub mod pdfops;
 pub mod render;
 pub mod safeio;

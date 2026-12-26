@@ -23,6 +23,7 @@ main.rs / gui_main.rs   两个入口：命令行、双击即用的图形界面
 | `stream.rs` | 内容流文本导出、字节级正则替换与全部校验护栏 |
 | `images_export.rs` | 内嵌图像导出：DCT/JPX 原码流直写，Flate 位图按色彩空间重建 PNG |
 | `bookmarks.rs` | 书签树遍历导出、按 TSV 层级重建书签树 |
+| `pagestudio.rs` | PdfPageStudio 的纯逻辑：页面顺序计划、选择、撤销/重做、范围解析、按计划原子保存 |
 | `render.rs` | pdfium 加载、路径查找、页面渲染 |
 | `textops.rs` | 字体资源挂载、加水印、加页码 |
 | `imgpdf.rs` | JPEG 头解析与 DCT 直嵌、位图转 PDF、页面排版 |
