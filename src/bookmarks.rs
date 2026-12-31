@@ -4,6 +4,8 @@
 //! 界面里的可编辑表格只操作 `Vec<BmRow>`，保存时走同一个 `apply_rows`，
 //! 因此不存在"界面上能改、命令行做不到"的情况。
 
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use lopdf::{Dictionary, Document, Object, ObjectId, StringFormat};
 use std::collections::BTreeMap;
@@ -127,37 +129,31 @@ pub fn rows_from_document(doc: &Document) -> Vec<BmRow> {
 
 /// 从文件读书签行
 pub fn rows_from_file(path: &Path) -> Result<Vec<BmRow>> {
-    let doc = Document::load(path).with_context(|| format!("打开 {} 失败", path.display()))?;
+    let doc = Document::load(path).with_context(|| tf!("打开 {} 失败", path.display()))?;
     Ok(rows_from_document(&doc))
 }
 
 /// 校验书签表：非空、从一级开始、不跳级、页码不越界
 pub fn validate_rows(rows: &[BmRow], total_pages: u32) -> Result<()> {
     if rows.is_empty() {
-        bail!("书签表为空");
+        bail!("{}", tr("书签表为空"));
     }
     if rows[0].level != 1 {
-        bail!("第一行书签的层级必须是 1，当前是 {}", rows[0].level);
+        bail!("{}", tf!("第一行书签的层级必须是 1，当前是 {}", rows[0].level));
     }
     for (i, r) in rows.iter().enumerate() {
         if r.title.trim().is_empty() {
-            bail!("第 {} 行标题为空", i + 1);
+            bail!("{}", tf!("第 {} 行标题为空", i + 1));
         }
         if let Some(p) = r.page {
             if p == 0 || p > total_pages {
-                bail!("书签「{}」指向第 {p} 页，超出范围（共 {total_pages} 页）", r.title);
+                bail!("{}", tf!("书签「{}」指向第 {} 页，超出范围（共 {} 页）", r.title, p, total_pages));
             }
         }
     }
     for w in rows.windows(2) {
         if w[1].level > w[0].level + 1 {
-            bail!(
-                "层级不能跳级：第 {} 行是第 {} 级，第 {} 行却是第 {} 级",
-                w[0].title,
-                w[0].level,
-                w[1].title,
-                w[1].level
-            );
+            bail!("{}", tf!("层级不能跳级：第 {} 行是第 {} 级，第 {} 行却是第 {} 级", w[0].title, w[0].level, w[1].title, w[1].level));
         }
     }
     Ok(())
@@ -240,7 +236,7 @@ fn build(
     let mut i = start;
     while i < rows.len() && rows[i].level >= level {
         if rows[i].level > level {
-            bail!("层级异常：期待第 {level} 级，遇到「{}」的第 {} 级", rows[i].title, rows[i].level);
+            bail!("{}", tf!("层级异常：期待第 {} 级，遇到「{}」的第 {} 级", level, rows[i].title, rows[i].level));
         }
         let mut d = Dictionary::new();
         d.set("Title", encode_title(&rows[i].title));
@@ -273,11 +269,11 @@ pub fn apply_rows(doc: &mut Document, rows: &[BmRow], set_page_mode: bool) -> Re
 
     let (top, used) = build(doc, rows, 0, 1, &pages)?;
     if used != rows.len() {
-        bail!("书签解析未消费完，剩余 {} 行", rows.len() - used);
+        bail!("{}", tf!("书签解析未消费完，剩余 {} 行", rows.len() - used));
     }
     let mut od = Dictionary::new();
     od.set("Type", Object::Name(b"Outlines".to_vec()));
-    od.set("Title", encode_title("书签"));
+    od.set("Title", encode_title(tr("书签")));
     let oid = doc.add_object(Object::Dictionary(od));
     link(doc, oid, &top, false)?;
     refresh_outline_counts(doc, oid)?;
@@ -304,7 +300,7 @@ pub fn to_tsv(rows: &[BmRow]) -> String {
 }
 
 fn parse_tsv(path: &Path) -> Result<Vec<BmRow>> {
-    let text = std::fs::read_to_string(path).with_context(|| format!("读取 {} 失败", path.display()))?;
+    let text = std::fs::read_to_string(path).with_context(|| tf!("读取 {} 失败", path.display()))?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let mut rows = Vec::new();
     for (i, line) in text.lines().enumerate() {
@@ -318,13 +314,13 @@ fn parse_tsv(path: &Path) -> Result<Vec<BmRow>> {
         if c.len() < 3 {
             continue;
         }
-        let level: usize = c[1].trim().parse().with_context(|| format!("第 {} 行层级不是数字", i + 1))?;
+        let level: usize = c[1].trim().parse().with_context(|| tf!("第 {} 行层级不是数字", i + 1))?;
         let title = c[2].trim().to_string();
         let page = if c.len() > 3 && !c[3].trim().is_empty() {
             Some(
                 c[3].trim()
                     .parse::<u32>()
-                    .with_context(|| format!("第 {} 行页码不是数字: {}", i + 1, c[3]))?,
+                    .with_context(|| tf!("第 {} 行页码不是数字: {}", i + 1, c[3]))?,
             )
         } else {
             None
@@ -336,35 +332,31 @@ fn parse_tsv(path: &Path) -> Result<Vec<BmRow>> {
 }
 
 fn refuse_overwrite(input: &Path, out: &Path) -> Result<()> {
-    crate::safeio::refuse_overwrite(out, input, "输入 PDF（书签重写是破坏性操作）")
+    crate::safeio::refuse_overwrite(out, input, tr("输入 PDF（书签重写是破坏性操作）"))
 }
 
 pub fn run_export(input: &Path, out: &Path) -> Result<String> {
-    crate::safeio::refuse_overwrite(out, input, "输入 PDF（这里要导出的是书签 TSV）")?;
-    let doc = Document::load(input).with_context(|| format!("打开 {} 失败", input.display()))?;
+    crate::safeio::refuse_overwrite(out, input, tr("输入 PDF（这里要导出的是书签 TSV）"))?;
+    let doc = Document::load(input).with_context(|| tf!("打开 {} 失败", input.display()))?;
     let rows = rows_from_document(&doc);
     let data = to_tsv(&rows);
     crate::safeio::atomic_write(out, |tmp| {
         std::fs::write(tmp, data.as_bytes())?;
         Ok(())
     })
-    .with_context(|| format!("写入 {} 失败", out.display()))?;
+    .with_context(|| tf!("写入 {} 失败", out.display()))?;
     Ok(if rows.is_empty() {
-        format!("该文件没有书签，已写出仅含表头的 {}\n", out.display())
+        tf!("该文件没有书签，已写出仅含表头的 {}\n", out.display())
     } else {
-        format!(
-            "导出 {} 条书签 -> {}（用 Excel 改完再用 bookmarks import 写回）\n",
-            rows.len(),
-            out.display()
-        )
+        tf!("导出 {} 条书签 -> {}（用 Excel 改完再用 bookmarks import 写回）\n", rows.len(), out.display())
     })
 }
 
 pub fn run_import(input: &Path, tsv: &Path, out: &Path, set_page_mode: bool) -> Result<String> {
     refuse_overwrite(input, out)?;
-    crate::safeio::refuse_overwrite(out, tsv, "TSV 输入文件")?;
+    crate::safeio::refuse_overwrite(out, tsv, tr("TSV 输入文件"))?;
     let rows = parse_tsv(tsv)?;
-    let mut doc = Document::load(input).with_context(|| format!("打开 {} 失败", input.display()))?;
+    let mut doc = Document::load(input).with_context(|| tf!("打开 {} 失败", input.display()))?;
     let total = doc.get_pages().len() as u32;
     let top = {
         let mut depth1 = 0usize;
@@ -380,13 +372,7 @@ pub fn run_import(input: &Path, tsv: &Path, out: &Path, set_page_mode: bool) -> 
         std::fs::create_dir_all(parent).ok();
     }
     crate::safeio::save_pdf(&mut doc, out)?;
-    Ok(format!(
-        "写入 {} 条书签（{} 个顶层，原文档共 {} 页）-> {}（原文件未被改动）\n",
-        rows.len(),
-        top,
-        total,
-        out.display()
-    ))
+    Ok(tf!("写入 {} 条书签（{} 个顶层，原文档共 {} 页）-> {}（原文件未被改动）\n", rows.len(), top, total, out.display()))
 }
 
 #[cfg(test)]
@@ -488,6 +474,7 @@ mod tests {
     /// 新 API：层级不能跳级
     #[test]
     fn validate_rejects_level_skip() {
+        let _ = crate::i18n::set_lang(crate::i18n::Lang::ZhHans);
         let rows = vec![row(1, "a", Some(1), false), row(3, "b", Some(1), false)];
         let e = validate_rows(&rows, 3).unwrap_err().to_string();
         assert!(e.contains("跳级") || e.contains("层级"), "错误信息没说到层级: {e}");
@@ -496,6 +483,7 @@ mod tests {
     /// 新 API：页码越界必须被拒绝
     #[test]
     fn validate_rejects_out_of_range_page() {
+        let _ = crate::i18n::set_lang(crate::i18n::Lang::ZhHans);
         let rows = vec![row(1, "a", Some(9), false)];
         let e = validate_rows(&rows, 3).unwrap_err().to_string();
         assert!(e.contains("页"), "错误信息没说到页码: {e}");

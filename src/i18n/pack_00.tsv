@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 00 (keys 0..43)
+书签表为空	The bookmark table is empty	書籤表為空	しおりテーブルが空です	Le tableau de signets est vide	Die Lesezeichentabelle ist leer	Таблица закладок пуста
+书签	Bookmarks	書籤	しおり	Signets	Lesezeichen	Закладки
+输入 PDF（书签重写是破坏性操作）	Input PDF (rewriting bookmarks is destructive)	輸入 PDF（重寫書籤屬於破壞性操作）	入力 PDF（しおりの書き換えは破壊的操作です）	PDF d'entrée (la réécriture des signets est destructrice)	Eingabe-PDF (das Neuschreiben von Lesezeichen ist destruktiv)	Входной PDF (перезапись закладок — разрушающая операция)
+输入 PDF（这里要导出的是书签 TSV）	Input PDF (the bookmark TSV is being exported)	輸入 PDF（這裡要匯出的是書籤 TSV）	入力 PDF（ここではしおり TSV を書き出します）	PDF d'entrée (le TSV de signets est exporté ici)	Eingabe-PDF (hier wird die Lesezeichen-TSV exportiert)	Входной PDF (здесь экспортируется TSV закладок)
+TSV 输入文件	TSV input file	TSV 輸入檔	入力 TSV ファイル	Fichier TSV d'entrée	TSV-Eingabedatei	Входной TSV-файл
+打开 {} 失败	Failed to open {}	開啟 {} 失敗	{} を開けませんでした	Impossible d'ouvrir {}	Öffnen von {} fehlgeschlagen	Не удалось открыть {}
+第一行书签的层级必须是 1，当前是 {}	The first bookmark's level must be 1, got {}	第一筆書籤的層級必須是 1，目前是 {}	最初のしおりの階層は 1 である必要があります（現在 {}）	Le niveau du premier signet doit être 1, reçu {}	Die Ebene des ersten Lesezeichens muss 1 sein, ist aber {}	Уровень первой закладки должен быть 1, получено {}
+第 {} 行标题为空	Line {} has an empty title	第 {} 列標題為空	{} 行目のタイトルが空です	Le titre de la ligne {} est vide	Zeile {} hat einen leeren Titel	В строке {} пустой заголовок
+书签「{}」指向第 {} 页，超出范围（共 {} 页）	Bookmark “{}” points to page {}, out of range ({} pages)	書籤「{}」指向第 {} 頁，超出範圍（共 {} 頁）	しおり「{}」が {} ページ目を指していますが範囲外です（全 {} ページ）	Le signet « {} » pointe vers la page {}, hors limites ({} pages)	Lesezeichen „{}“ verweist auf Seite {}, außerhalb des Bereichs ({} Seiten)	Закладка «{}» указывает на страницу {}, это вне диапазона (всего {} стр.)
+层级不能跳级：第 {} 行是第 {} 级，第 {} 行却是第 {} 级	Levels cannot skip: line {} is level {}, but line {} is level {}	層級不能跳級：第 {} 列是第 {} 級，第 {} 列卻是第 {} 級	階層を飛ばせません：{} 行目は第 {} 階層ですが、{} 行目は第 {} 階層です	Les niveaux ne peuvent pas être sautés : la ligne {} est au niveau {}, mais la ligne {} est au niveau {}	Ebenen dürfen nicht übersprungen werden: Zeile {} ist Ebene {}, Zeile {} jedoch Ebene {}	Уровни нельзя пропускать: строка {} — уровень {}, а строка {} — уровень {}
+层级异常：期待第 {} 级，遇到「{}」的第 {} 级	Abnormal level: expected level {}, got bookmark “{}” at level {}	層級異常：預期第 {} 級，卻遇到「{}」的第 {} 級	階層が不正です：第 {} 階層を期待しましたが、「{}」は第 {} 階層です	Niveau anormal : niveau {} attendu, mais « {} » est au niveau {}	Unerwartete Ebene: Ebene {} erwartet, „{}“ hat aber Ebene {}	Неверный уровень: ожидался уровень {}, но «{}» имеет уровень {}
+书签解析未消费完，剩余 {} 行	Bookmark parsing did not consume all rows; {} left	書籤解析未完成，剩餘 {} 列	しおりの解析が完了せず、{} 行が残っています	L'analyse des signets n'a pas tout consommé ; {} lignes restantes	Lesezeichenanalyse nicht abgeschlossen; {} Zeilen übrig	Разбор закладок завершился не полностью, осталось строк: {}
+读取 {} 失败	Failed to read {}	讀取 {} 失敗	{} を読み込めませんでした	Impossible de lire {}	Lesen von {} fehlgeschlagen	Не удалось прочитать {}
+第 {} 行层级不是数字	Level on line {} is not a number	第 {} 列層級不是數字	{} 行目の階層が数値ではありません	Le niveau de la ligne {} n'est pas un nombre	Die Ebene in Zeile {} ist keine Zahl	Уровень в строке {} не является числом
+第 {} 行页码不是数字: {}	Line {}: page number is not a number: {}	第 {} 列頁碼不是數字: {}	{} 行目のページ番号が数値ではありません：{}	Ligne {} : le numéro de page n'est pas un nombre : {}	Zeile {}: Die Seitenzahl ist keine Zahl: {}	Строка {}: номер страницы не является числом: {}
+写入 {} 失败	Failed to write {}	寫入 {} 失敗	{} を書き込めませんでした	Impossible d'écrire {}	Schreiben von {} fehlgeschlagen	Не удалось записать {}
+该文件没有书签，已写出仅含表头的 {}\n	The file has no bookmarks; wrote a header-only {}\n	該檔案沒有書籤，已寫出僅含標頭的 {}\n	このファイルにはしおりがないため、ヘッダーのみの {} を書き出しました\n	Le fichier n'a aucun signet ; {} (en-tête seul) a été écrit\n	Die Datei hat keine Lesezeichen; nur die Kopfzeile wurde nach {} geschrieben\n	В файле нет закладок; записан только заголовок: {}\n
+导出 {} 条书签 -> {}（用 Excel 改完再用 bookmarks import 写回）\n	Exported {} bookmarks -> {} (edit in Excel, then import with bookmarks import)\n	匯出 {} 條書籤 -> {}（用 Excel 編輯後，再以 bookmarks import 寫回）\n	しおり {} 件を書き出しました -> {}（Excel で編集し、bookmarks import で書き戻してください）\n	{} signets exportés -> {} (modifiez dans Excel, puis réimportez avec bookmarks import)\n	{} Lesezeichen exportiert -> {} (in Excel bearbeiten, dann mit bookmarks import zurückschreiben)\n	Экспортировано закладок: {} -> {} (отредактируйте в Excel и верните через bookmarks import)\n
+写入 {} 条书签（{} 个顶层，原文档共 {} 页）-> {}（原文件未被改动）\n	Wrote {} bookmarks ({} top-level, {} pages in original) -> {} (original untouched)\n	寫入 {} 條書籤（{} 個頂層，原文件共 {} 頁）-> {}（原文件未被改動）\n	しおり {} 件（トップレベル {} 件、元の文書は全 {} ページ）を書き込みました -> {}（元ファイルは未変更）\n	{} signets écrits ({} de premier niveau, {} pages dans l'original) -> {} (original intact)\n	{} Lesezeichen geschrieben ({} oberste Ebene, {} Seiten im Original) -> {} (Original unverändert)\n	Записано закладок: {} ({} верхнего уровня, всего страниц в оригинале: {}) -> {} (исходный файл не изменён)\n
+对全部文件批处理	Process all files	全部檔案批次處理	全ファイルを一括処理	Tout traiter	Alle stapelweise	Обработать все
+留空 = 原文件旁加后缀	Empty = auto suffix	留空 = 自動加後綴	空欄 = 自動で接尾辞	Vide = suffixe auto	Leer = Auto-Suffix	Пусто = автосуффикс
+输出目录	Output folder	輸出目錄	出力先フォルダー	Dossier de sortie	Ausgabeordner	Папка вывода
+查看	Inspect	檢視	確認	Inspecter	Prüfen	Обзор
+页面处理	Page tools	頁面處理	ページ編集	Pages	Seiten	Страницы
+图片转PDF	Images to PDF	圖片轉 PDF	画像から PDF	Images → PDF	Bilder → PDF	Изображения в PDF
+属性/解密	Properties / Decrypt	屬性 / 解密	プロパティ / 復号	Propriétés / Déchiffrer	Eigenschaften / Entschlüsseln	Свойства / Расшифровка
+去水印	Watermark removal	移除浮水印	透かし削除	Suppression de filigrane	Wasserzeichen entfernen	Удаление водяных знаков
+加水印·页码	Watermark / Page numbers	加浮水印 · 頁碼	透かし・ページ番号	Filigrane · Numéros	Wasserzeichen · Seitenzahlen	Водяные знаки · Нумерация
+内容流	Content stream	內容流	コンテンツストリーム	Flux de contenu	Inhaltsstream	Поток содержимого
+PDF阅读	PDF Reader	PDF 閱讀器	PDF ビューアー	Lecteur PDF	PDF-Reader	Читалка PDF
+日志	Log	日誌	ログ	Journal	Protokoll	Журнал
+清空	Clear	清空	クリア	Effacer	Leeren	Очистить
+文件	Files	檔案	ファイル	Fichiers	Dateien	Файлы
+文件或目录路径	File or folder path	檔案或目錄路徑	ファイル/フォルダーのパス	Chemin fichier/dossier	Datei-/Ordnerpfad	Путь к файлу/папке
+添加	Add	新增	追加	Ajouter	Hinzufügen	Добавить
+打开 PDF…	Open PDF…	開啟 PDF…	PDF を開く…	Ouvrir un PDF…	PDF öffnen…	Открыть PDF…
+移除选中	Remove	移除	削除	Retirer	Entfernen	Убрать
+把 PDF 直接拖进窗口	Drop PDFs directly into the window	將 PDF 直接拖入視窗	PDF をウィンドウにドロップ	Glissez des PDF directement dans la fenêtre	PDFs direkt ins Fenster ziehen	Перетащите PDF прямо в окно
+先在左侧添加文件	Add files on the left first	請先在左側新增檔案	先に左側でファイルを追加してください	Ajoutez d'abord des fichiers à gauche	Bitte zuerst links Dateien hinzufügen	Сначала добавьте файлы слева
+快速选择	Quick select	快速選取	クイック選択	Sélection rapide	Schnellauswahl	Быстрый выбор
+先选择页面，再执行操作。	Select pages first, then run an action.	先選取頁面，再執行操作。	先にページを選択してから操作を実行します。	Sélectionnez d'abord des pages, puis lancez une action.	Zuerst Seiten auswählen, dann eine Aktion ausführen.	Сначала выберите страницы, затем выполните действие.
+首页	First	首頁	先頭	Début	Erste	Первая
+末页	Last	末頁	末尾	Fin	Letzte	Последн.
+首尾	Ends	首尾	両端	Bouts	Enden	Края

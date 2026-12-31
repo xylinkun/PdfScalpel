@@ -1,6 +1,8 @@
 //! 具体任务实现。CLI 和图形界面都调用这里，保证两种入口行为一致，
 //! 返回值是可直接展示的文本。
 
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use lopdf::{Document, Object};
 use std::collections::BTreeMap;
@@ -31,7 +33,7 @@ pub fn expand(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
         }
     }
     if out.is_empty() {
-        bail!("没有找到 PDF 文件");
+        bail!("{}", tr("没有找到 PDF 文件"));
     }
     Ok(out)
 }
@@ -60,7 +62,7 @@ pub fn expand_images(inputs: &[PathBuf]) -> Result<Vec<PathBuf>> {
         }
     }
     if out.is_empty() {
-        bail!("没有找到图片");
+        bail!("{}", tr("没有找到图片"));
     }
     Ok(out)
 }
@@ -112,11 +114,11 @@ fn info_str(doc: &Document, key: &str) -> String {
 pub fn run_info(paths: &[PathBuf]) -> String {
     let mut out = String::new();
     for p in paths {
-        out.push_str(&format!("文件: {}\n", p.display()));
+        out.push_str(&tf!("文件: {}\n", p.display()));
         let doc = match load(p) {
             Ok(d) => d,
             Err(e) => {
-                out.push_str(&format!("  读取失败: {e}\n"));
+                out.push_str(&tf!("  读取失败: {}\n", e));
                 continue;
             }
         };
@@ -132,22 +134,17 @@ pub fn run_info(paths: &[PathBuf]) -> String {
             };
             *sizes.entry(label).or_insert(0) += 1;
         }
-        out.push_str(&format!(
-            "  页数: {}  版本: {}  加密: {}\n",
-            pages.len(),
-            doc.version,
-            if doc.is_encrypted() { "是" } else { "否" }
-        ));
+        out.push_str(&tf!("  页数: {}  版本: {}  加密: {}\n", pages.len(), doc.version, if doc.is_encrypted() { tr("是") } else { tr("否") }));
         for (k, v) in sizes {
-            out.push_str(&format!("  尺寸: {k} × {v} 页\n"));
+            out.push_str(&tf!("  尺寸: {} × {} 页\n", k, v));
         }
         let title = info_str(&doc, "Title");
         let author = info_str(&doc, "Author");
         if !title.is_empty() {
-            out.push_str(&format!("  标题: {title}\n"));
+            out.push_str(&tf!("  标题: {}\n", title));
         }
         if !author.is_empty() {
-            out.push_str(&format!("  作者: {author}\n"));
+            out.push_str(&tf!("  作者: {}\n", author));
         }
     }
     out
@@ -156,11 +153,11 @@ pub fn run_info(paths: &[PathBuf]) -> String {
 pub fn run_check(paths: &[PathBuf]) -> String {
     let mut out = String::new();
     for p in paths {
-        out.push_str(&format!("文件: {}\n", p.display()));
+        out.push_str(&tf!("文件: {}\n", p.display()));
         let doc = match load(p) {
             Ok(d) => d,
             Err(e) => {
-                out.push_str(&format!("  读取失败: {e}\n"));
+                out.push_str(&tf!("  读取失败: {}\n", e));
                 continue;
             }
         };
@@ -202,21 +199,15 @@ pub fn run_check(paths: &[PathBuf]) -> String {
                 }
             }
         }
-        out.push_str(&format!(
-            "  结构: 可解析  页数: {}  空页: {}  内容流解码失败页: {}  流对象解码失败: {}\n",
-            pages.len(),
-            empty.len(),
-            bad.len(),
-            stream_err
-        ));
+        out.push_str(&tf!("  结构: 可解析  页数: {}  空页: {}  内容流解码失败页: {}  流对象解码失败: {}\n", pages.len(), empty.len(), bad.len(), stream_err));
         if !empty.is_empty() {
-            out.push_str(&format!("  空页页码: {:?}\n", empty));
+            out.push_str(&tf!("  空页页码: {}\n", format!("{:?}", empty)));
         }
         for (n, e) in &bad {
-            out.push_str(&format!("  第 {n} 页解码失败: {e}\n"));
+            out.push_str(&tf!("  第 {} 页解码失败: {}\n", n, e));
         }
         if empty.is_empty() && bad.is_empty() && stream_err == 0 {
-            out.push_str("  结论: 未发现明显损坏\n");
+            out.push_str(tr("  结论: 未发现明显损坏\n"));
         }
     }
     out
@@ -260,11 +251,11 @@ fn font_embedded(doc: &Document, font: &lopdf::Dictionary) -> bool {
 pub fn run_fonts(paths: &[PathBuf]) -> String {
     let mut out = String::new();
     for p in paths {
-        out.push_str(&format!("文件: {}\n", p.display()));
+        out.push_str(&tf!("文件: {}\n", p.display()));
         let doc = match load(p) {
             Ok(d) => d,
             Err(e) => {
-                out.push_str(&format!("  读取失败: {e}\n"));
+                out.push_str(&tf!("  读取失败: {}\n", e));
                 continue;
             }
         };
@@ -280,7 +271,7 @@ pub fn run_fonts(paths: &[PathBuf]) -> String {
                                 Object::Name(nm) => Some(String::from_utf8_lossy(nm).to_string()),
                                 _ => None,
                             })
-                            .unwrap_or_else(|| "(未命名)".into());
+                            .unwrap_or_else(|| tr("(未命名)").into());
                         let subtype = font
                             .get(b"Subtype")
                             .ok()
@@ -297,14 +288,10 @@ pub fn run_fonts(paths: &[PathBuf]) -> String {
             }
         }
         if seen.is_empty() {
-            out.push_str("  未发现字体引用（可能是纯图片页）\n");
+            out.push_str(tr("  未发现字体引用（可能是纯图片页）\n"));
         }
         for (name, (page, emb, subtype)) in seen {
-            out.push_str(&format!(
-                "  {name}  [{}]  首次出现: 第 {page} 页  {}\n",
-                subtype,
-                if emb { "已内嵌" } else { "未内嵌" }
-            ));
+            out.push_str(&tf!("  {}  [{}]  首次出现: 第 {} 页  {}\n", name, subtype, page, if emb { tr("已内嵌") } else { tr("未内嵌") }));
         }
     }
     out
@@ -321,11 +308,11 @@ pub fn run_unify(
     if let Some(s) = size.filter(|s| !s.trim().is_empty()) {
         match paper(s) {
             Some((w, _)) => tw = Some(w),
-            None => bail!("不认识的纸张: {s}"),
+            None => bail!("{}", tf!("不认识的纸张: {}", s)),
         }
     }
     if tw.is_none() && height_mm.is_none() {
-        bail!("请用纸张或宽高指定目标尺寸");
+        bail!("{}", tr("请用纸张或宽高指定目标尺寸"));
     }
     let th = height_mm.map(|v| v * MM_TO_PT);
     let multi = paths.len() > 1;
@@ -335,7 +322,7 @@ pub fn run_unify(
         let n = unify_size(&mut doc, tw, th)?;
         let d = dest(p, out, "_unify", multi);
         crate::safeio::save_pdf(&mut doc, &d)?;
-        out_txt.push_str(&format!("{}: {n} 页 -> {}\n", p.display(), d.display()));
+        out_txt.push_str(&tf!("{}: {} 页 -> {}\n", p.display(), n, d.display()));
     }
     Ok(out_txt)
 }
@@ -361,7 +348,7 @@ pub fn run_crop(
         )?;
         let d = dest(p, out, "_crop", multi);
         crate::safeio::save_pdf(&mut doc, &d)?;
-        s.push_str(&format!("{}: {n} 页 -> {}\n", p.display(), d.display()));
+        s.push_str(&tf!("{}: {} 页 -> {}\n", p.display(), n, d.display()));
     }
     Ok(s)
 }
@@ -374,7 +361,7 @@ pub fn run_rotate(paths: &[PathBuf], deg: i64, out: Option<&Path>) -> Result<Str
         let n = rotate_pages(&mut doc, deg)?;
         let d = dest(p, out, "_rot", multi);
         crate::safeio::save_pdf(&mut doc, &d)?;
-        s.push_str(&format!("{}: {n} 页旋转 {deg}° -> {}\n", p.display(), d.display()));
+        s.push_str(&tf!("{}: {} 页旋转 {}° -> {}\n", p.display(), n, deg, d.display()));
     }
     Ok(s)
 }
@@ -389,7 +376,7 @@ pub fn run_extract(input: &Path, pages: &str, out: &Path) -> Result<String> {
     }
     set_page_order(&mut doc, &order)?;
     crate::safeio::save_pdf(&mut doc, out)?;
-    Ok(format!("抽取 {} 页 -> {}\n", order.len(), out.display()))
+    Ok(tf!("抽取 {} 页 -> {}\n", order.len(), out.display()))
 }
 
 pub fn run_split(
@@ -415,7 +402,7 @@ pub fn run_split(
         }
     } else if let Some(n) = every {
         if n == 0 {
-            bail!("每份页数必须大于 0");
+            bail!("{}", tr("每份页数必须大于 0"));
         }
         let mut start = 1u32;
         while start <= total {
@@ -424,7 +411,7 @@ pub fn run_split(
             start = end + 1;
         }
     } else {
-        bail!("请指定每份页数或页码区间");
+        bail!("{}", tr("请指定每份页数或页码区间"));
     }
     let mut s = String::new();
     for g in groups {
@@ -436,14 +423,14 @@ pub fn run_split(
         set_page_order(&mut doc, &g)?;
         let out = outdir.join(format!("{stem}_p{}-{}.pdf", g[0], g[g.len() - 1]));
         crate::safeio::save_pdf(&mut doc, &out)?;
-        s.push_str(&format!("{} 页 -> {}\n", g.len(), out.display()));
+        s.push_str(&tf!("{} 页 -> {}\n", g.len(), out.display()));
     }
     Ok(s)
 }
 
 pub fn run_merge(paths: &[PathBuf], out: &Path) -> Result<String> {
     let n = crate::pdfops::merge(paths, out)?;
-    Ok(format!("合并 {n} 页 -> {}\n", out.display()))
+    Ok(tf!("合并 {} 页 -> {}\n", n, out.display()))
 }
 
 pub fn run_images2pdf(
@@ -454,7 +441,7 @@ pub fn run_images2pdf(
     margin_mm: f32,
 ) -> Result<String> {
     let n = crate::imgpdf::images_to_pdf(paths, out, dpi, page, margin_mm)?;
-    Ok(format!("{n} 张图片 -> {}\n", out.display()))
+    Ok(tf!("{} 张图片 -> {}\n", n, out.display()))
 }
 
 pub fn run_add_watermark(
@@ -468,11 +455,9 @@ pub fn run_add_watermark(
     let mut doc = load(input)?;
     let replaced = textops::watermark(&mut doc, text, size, angle, opacity)?;
     crate::safeio::save_pdf(&mut doc, out)?;
-    let mut s = format!("水印已添加 -> {}\n", out.display());
+    let mut s = tf!("水印已添加 -> {}\n", out.display());
     if replaced > 0 {
-        s.push_str(&format!(
-            "注意：{replaced} 个非 ASCII 字符被替换为 ?，中文水印需要后续做字体嵌入\n"
-        ));
+        s.push_str(&tf!("注意：{} 个非 ASCII 字符被替换为 ?，中文水印需要后续做字体嵌入\n", replaced));
     }
     Ok(s)
 }
@@ -489,7 +474,7 @@ pub fn run_page_num(
     let mut doc = load(input)?;
     let n = textops::page_numbers(&mut doc, format, size, pos, start, margin_mm * MM_TO_PT)?;
     crate::safeio::save_pdf(&mut doc, out)?;
-    Ok(format!("已给 {n} 页添加页码 -> {}\n", out.display()))
+    Ok(tf!("已给 {} 页添加页码 -> {}\n", n, out.display()))
 }
 
 pub fn run_decrypt(paths: &[PathBuf], password: &str, out: Option<&Path>) -> Result<String> {
@@ -498,11 +483,11 @@ pub fn run_decrypt(paths: &[PathBuf], password: &str, out: Option<&Path>) -> Res
     for p in paths {
         let mut doc = load(p)?;
         if !doc.is_encrypted() {
-            s.push_str(&format!("{}: 未加密，跳过\n", p.display()));
+            s.push_str(&tf!("{}: 未加密，跳过\n", p.display()));
             continue;
         }
         doc.decrypt(password.as_bytes())
-            .with_context(|| format!("{} 解密失败（口令不对？）", p.display()))?;
+            .with_context(|| tf!("{} 解密失败（口令不对？）", p.display()))?;
         doc.compress();
         let d = dest(p, out, "_dec", multi);
         crate::safeio::save_pdf(&mut doc, &d)?;
@@ -513,18 +498,18 @@ pub fn run_decrypt(paths: &[PathBuf], password: &str, out: Option<&Path>) -> Res
 
 pub fn run_meta_export(paths: &[PathBuf], out: &Path) -> Result<String> {
     let n = meta::export(paths, out)?;
-    Ok(format!("已导出 {n} 个文件的属性 -> {}\n", out.display()))
+    Ok(tf!("已导出 {} 个文件的属性 -> {}\n", n, out.display()))
 }
 
 pub fn run_meta_import(tsv: &Path, outdir: Option<&Path>) -> Result<String> {
     let n = meta::import(tsv, outdir)?;
-    Ok(format!("已导入 {n} 个文件的属性\n"))
+    Ok(tf!("已导入 {} 个文件的属性\n", n))
 }
 
 pub fn format_candidates(cands: &[watermark::Candidate], total: usize) -> String {
     let mut s = String::new();
     if cands.is_empty() {
-        s.push_str("  未发现跨页重复的水印候选（阈值：至少 2 页）\n");
+        s.push_str(tr("  未发现跨页重复的水印候选（阈值：至少 2 页）\n"));
         return s;
     }
     for c in cands {
@@ -533,24 +518,8 @@ pub fn format_candidates(cands: &[watermark::Candidate], total: usize) -> String
         } else {
             format!("  \"{}\"", c.text.chars().take(40).collect::<String>())
         };
-        s.push_str(&format!(
-            "  #{:<2} [{}] {}  {}/{} 页  置信度 {}{}\n",
-            c.id,
-            c.role.label(),
-            c.kind.label(),
-            c.pages.len(),
-            total,
-            c.score,
-            text
-        ));
-        s.push_str(&format!(
-            "      建议: {}  位置 ({:.0}%, {:.0}%)  面积 {:.1}%  理由: {}\n",
-            c.role.advice(),
-            c.pos.0 * 100.0,
-            c.pos.1 * 100.0,
-            c.area * 100.0,
-            c.reasons.join("、")
-        ));
+        s.push_str(&tf!("  #{} [{}] {}  {}/{} 页  置信度 {}{}\n", format!("{:<2}", c.id), c.role.label(), c.kind.label(), c.pages.len(), total, c.score, text));
+        s.push_str(&tf!("      建议: {}  位置 ({}%, {}%)  面积 {}%  理由: {}\n", c.role.advice(), format!("{:.0}", c.pos.0 * 100.0), format!("{:.0}", c.pos.1 * 100.0), format!("{:.1}", c.area * 100.0), c.reasons.join("、")));
     }
     s
 }
@@ -559,10 +528,10 @@ pub fn run_wm_detect(input: &Path) -> Result<(String, Vec<watermark::Candidate>,
     let doc = load(input)?;
     let total = doc.get_pages().len();
     let cands = watermark::detect(&doc, 2)?;
-    let mut s = format!("文件: {}  页数: {total}\n", input.display());
+    let mut s = tf!("文件: {}  页数: {}\n", input.display(), total);
     s.push_str(&format_candidates(&cands, total));
     if !cands.is_empty() {
-        s.push_str("默认不会自动删除，请勾选或指定编号。\n");
+        s.push_str(tr("默认不会自动删除，请勾选或指定编号。\n"));
     }
     Ok((s, cands, total))
 }
@@ -580,7 +549,7 @@ pub fn run_wm_remove(
     dry_run: bool,
 ) -> Result<String> {
     if !dry_run {
-        crate::safeio::refuse_overwrite(out, input, "输入 PDF（去除水印是破坏性操作）")?;
+        crate::safeio::refuse_overwrite(out, input, tr("输入 PDF（去除水印是破坏性操作）"))?;
     }
     let mut doc = load(input)?;
     let opt = watermark::RemoveOptions {
@@ -595,28 +564,16 @@ pub fn run_wm_remove(
     let rep = watermark::remove(&mut doc, &opt)?;
     let mut s = String::new();
     if !rep.samples.is_empty() {
-        s.push_str(&format!("命中的内容示例: {:?}\n", rep.samples));
+        s.push_str(&tf!("命中的内容示例: {}\n", format!("{:?}", rep.samples)));
     }
     if !rep.kept_pages.is_empty() {
-        s.push_str(&format!(
-            "警告: 第 {:?} 页去除后会被清空，已跳过这些页\n",
-            rep.kept_pages
-        ));
+        s.push_str(&tf!("警告: 第 {} 页去除后会被清空，已跳过这些页\n", format!("{:?}", rep.kept_pages)));
     }
     if dry_run {
-        s.push_str(&format!(
-            "预览（未写文件）: 将处理 {} 页，移除 {} 个绘制块，注释 {} 个\n",
-            rep.pages_changed, rep.blocks_removed, rep.annots_removed
-        ));
+        s.push_str(&tf!("预览（未写文件）: 将处理 {} 页，移除 {} 个绘制块，注释 {} 个\n", rep.pages_changed, rep.blocks_removed, rep.annots_removed));
     } else {
         crate::safeio::save_pdf(&mut doc, out)?;
-        s.push_str(&format!(
-            "已处理 {} 页，移除 {} 个绘制块、{} 个注释 -> {}\n",
-            rep.pages_changed,
-            rep.blocks_removed,
-            rep.annots_removed,
-            out.display()
-        ));
+        s.push_str(&tf!("已处理 {} 页，移除 {} 个绘制块、{} 个注释 -> {}\n", rep.pages_changed, rep.blocks_removed, rep.annots_removed, out.display()));
     }
     Ok(s)
 }
@@ -644,20 +601,14 @@ pub fn run_pdf2img(
     for p in &sel {
         let out = outdir.join(format!("{stem}_p{p}.png"));
         match eng.render_png(&doc, (*p - 1) as usize, width, &out) {
-            Ok(f) => lines.push_str(&format!("第 {p} 页 -> {}\n", f.display())),
+            Ok(f) => lines.push_str(&tf!("第 {} 页 -> {}\n", p, f.display())),
             Err(e) => {
                 failed += 1;
-                lines.push_str(&format!("第 {p} 页渲染失败: {e}\n"));
+                lines.push_str(&tf!("第 {} 页渲染失败: {}\n", p, e));
             }
         }
     }
-    Ok(format!(
-        "pdfium: {}\n{}共 {} 页，成功 {} 页，失败 {failed} 页\n",
-        eng.lib.display(),
-        lines,
-        sel.len(),
-        sel.len() - failed
-    ))
+    Ok(tf!("pdfium: {}\n{}共 {} 页，成功 {} 页，失败 {} 页\n", eng.lib.display(), lines, sel.len(), sel.len() - failed, failed))
 }
 
 /// 渲染级自检：真正解码并渲染每一页，找出空白页与渲染失败页。
@@ -665,11 +616,11 @@ pub fn run_check_render(paths: &[PathBuf], width: u32, lib: Option<&Path>) -> Re
     let eng = crate::render::Engine::open(lib)?;
     let mut out = String::new();
     for p in paths {
-        out.push_str(&format!("文件: {}\n", p.display()));
+        out.push_str(&tf!("文件: {}\n", p.display()));
         let doc = match eng.load(p) {
             Ok(d) => d,
             Err(e) => {
-                out.push_str(&format!("  渲染引擎打不开: {e}\n"));
+                out.push_str(&tf!("  渲染引擎打不开: {}\n", e));
                 continue;
             }
         };
@@ -714,20 +665,15 @@ pub fn run_check_render(paths: &[PathBuf], width: u32, lib: Option<&Path>) -> Re
         } else {
             inks.iter().sum::<f32>() / inks.len() as f32
         };
-        out.push_str(&format!(
-            "  渲染自检: {total} 页  渲染失败 {} 页  空白页 {} 页  平均墨量 {:.2}%\n",
-            bad.len(),
-            blank.len(),
-            avg * 100.0
-        ));
+        out.push_str(&tf!("  渲染自检: {} 页  渲染失败 {} 页  空白页 {} 页  平均墨量 {}%\n", total, bad.len(), blank.len(), format!("{:.2}", avg * 100.0)));
         if !blank.is_empty() {
-            out.push_str(&format!("  空白页（渲染后几乎无墨）: {:?}\n", blank));
+            out.push_str(&tf!("  空白页（渲染后几乎无墨）: {}\n", format!("{:?}", blank)));
         }
         for (n, e) in &bad {
-            out.push_str(&format!("  第 {n} 页渲染失败: {e}\n"));
+            out.push_str(&tf!("  第 {} 页渲染失败: {}\n", n, e));
         }
         if blank.is_empty() && bad.is_empty() {
-            out.push_str("  结论: 每页都能正常渲染\n");
+            out.push_str(tr("  结论: 每页都能正常渲染\n"));
         }
     }
     Ok(out)
@@ -796,7 +742,7 @@ pub fn save_bookmarks(
     out: &Path,
     page_mode: bool,
 ) -> Result<String> {
-    crate::safeio::refuse_overwrite(out, input, "输入 PDF（书签重写是破坏性操作）")?;
+    crate::safeio::refuse_overwrite(out, input, tr("输入 PDF（书签重写是破坏性操作）"))?;
     let mut doc = crate::pdfops::load(input)?;
     let total = doc.get_pages().len() as u32;
     bookmarks::apply_rows(&mut doc, rows, page_mode)?;
@@ -804,11 +750,7 @@ pub fn save_bookmarks(
         std::fs::create_dir_all(parent).ok();
     }
     crate::safeio::save_pdf(&mut doc, out)?;
-    Ok(format!(
-        "写入 {} 条书签（共 {total} 页）-> {}（原文件未被改动）\n",
-        rows.len(),
-        out.display()
-    ))
+    Ok(tf!("写入 {} 条书签（共 {} 页）-> {}（原文件未被改动）\n", rows.len(), total, out.display()))
 }
 
 pub fn run_bookmarks_export(input: &Path, out: &Path) -> Result<String> {

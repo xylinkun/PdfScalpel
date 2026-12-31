@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 01 (keys 44..87)
+前 2 页	First 2	前 2 頁	先頭2	2 début	Erste 2	1-е 2
+后 2 页	Last 2	後 2 頁	末尾2	2 fin	Letzte 2	Посл. 2
+奇数页	Odd	奇數頁	奇数	Impaires	Unger.	Нечёт
+偶数页	Even	偶數頁	偶数	Paires	Gerade	Чёт
+全选	All	全選	全選択	Tout	Alle	Все
+反选	Invert	反選	反転	Inverser	Invert.	Инверсия
+自定义范围	Custom range	自訂範圍	カスタム範囲	Plage personnalisée	Benutzerdefinierter Bereich	Свой диапазон
+选择	Select	選取	選択	Choisir	Wählen	Выбрать
+支持 1-3,5,8-；-1=末页；-2--1=最后两页。回车或点「选择」生效。	Supports 1-3,5,8-; -1=last page; -2--1=last two pages. Press Enter or click Select.	支援 1-3,5,8-；-1=末頁；-2--1=最後兩頁。按 Enter 或點「選取」生效。	1-3,5,8- に対応。-1=最終ページ、-2--1=最後の 2 ページ。Enter または「選択」で適用。	Prend en charge 1-3,5,8- ; -1=dernière page ; -2--1=deux dernières pages. Entrée ou Sélectionner pour appliquer.	Unterstützt 1-3,5,8-; -1=letzte Seite; -2--1=letzte zwei Seiten. Eingabe oder Auswählen zum Anwenden.	Поддерживается 1-3,5,8-; -1=последняя страница; -2--1=две последние. Enter или «Выбрать» для применения.
+快捷键：Ctrl+Z 撤销 / Ctrl+Y 重做 / Ctrl+S 保存 / Del 删除所选	Ctrl+Z undo / Ctrl+Y redo / Ctrl+S save / Del delete selected	快捷鍵：Ctrl+Z 復原 / Ctrl+Y 重做 / Ctrl+S 儲存 / Del 刪除所選	ショートカット：Ctrl+Z 元に戻す / Ctrl+Y やり直し / Ctrl+S 保存 / Del 選択を削除	Raccourcis : Ctrl+Z annuler / Ctrl+Y rétablir / Ctrl+S enregistrer / Del supprimer la sélection	Kürzel: Strg+Z rückgängig / Strg+Y wiederholen / Strg+S speichern / Entf Auswahl löschen	Горячие клавиши: Ctrl+Z отменить / Ctrl+Y повторить / Ctrl+S сохранить / Del удалить выбранное
+页面	Pages	頁面	ページ	Pages	Seiten	Страницы
+缩略图大小	Thumbnail size	縮圖大小	サムネイルサイズ	Taille des vignettes	Vorschaubildgröße	Размер миниатюр
+Ctrl+滚轮	Ctrl+wheel	Ctrl+滾輪	Ctrl+ホイール	Ctrl+molette	Strg+Mausrad	Ctrl+колесо
+点击缩略图选择；Shift 连选，Ctrl 增减；拖动可调整顺序；Ctrl+滚轮改变缩略图大小。保存前不会修改原文件。	Click a thumbnail to select; Shift for a range, Ctrl to toggle; drag to reorder; Ctrl+wheel resizes thumbnails. The original is not modified until you save.	點擊縮圖選取；Shift 連選、Ctrl 增減；拖曳可調整順序；Ctrl+滾輪改變縮圖大小。儲存前不會修改原檔。	サムネイルをクリックして選択。Shift で範囲選択、Ctrl で追加・解除、ドラッグで並べ替え、Ctrl+ホイールでサイズ変更。保存するまで元ファイルは変更されません。	Cliquez sur une vignette pour sélectionner ; Maj pour une plage, Ctrl pour basculer ; glissez pour réordonner ; Ctrl+molette change la taille. L'original n'est pas modifié avant l'enregistrement.	Klicken zum Auswählen; Umschalt für Bereich, Strg zum Umschalten; Ziehen zum Sortieren; Strg+Mausrad ändert die Größe. Das Original wird erst beim Speichern geändert.	Щёлкните миниатюру для выбора; Shift — диапазон, Ctrl — переключить; перетаскивание меняет порядок; Ctrl+колесо меняет размер. Оригинал не изменяется до сохранения.
+未找到 pdfium：缩略图不可用，但仍可选择、调整页序并保存。	pdfium not found: thumbnails unavailable, but you can still select, reorder and save.	找不到 pdfium：縮圖不可用，但仍可選取、調整頁序並儲存。	pdfium が見つかりません：サムネイルは使えませんが、選択・並べ替え・保存は可能です。	pdfium introuvable : vignettes indisponibles, mais la sélection, le tri et l'enregistrement restent possibles.	pdfium nicht gefunden: Vorschaubilder nicht verfügbar, Auswählen, Sortieren und Speichern funktionieren aber weiterhin.	pdfium не найден: миниатюры недоступны, но выбирать, менять порядок и сохранять можно.
+无预览	No preview	無預覽	プレビューなし	Aperçu indisponible	Keine Vorschau	Без предпросмотра
+加载中…	Loading…	載入中…	読み込み中…	Chargement…	Laden…	Загрузка…
+请填写输出路径	Enter an output path	請填寫輸出路徑	出力パスを入力してください	Saisissez un chemin de sortie	Bitte einen Ausgabepfad angeben	Укажите путь для сохранения
+要覆盖原文件，请选择「覆盖原文件」并确认	To overwrite the original, choose “Overwrite original” and confirm	要覆蓋原檔，請選取「覆蓋原檔」並確認	元ファイルを上書きするには「元ファイルを上書き」を選んで確認してください	Pour écraser l'original, choisissez « Écraser l'original » et confirmez	Zum Überschreiben des Originals „Original überschreiben“ wählen und bestätigen	Чтобы перезаписать исходный файл, выберите «Перезаписать оригинал» и подтвердите
+确认覆盖原文件	Confirm overwriting original	確認覆蓋原檔	元ファイルの上書き確認	Confirmer l'écrasement de l'original	Überschreiben des Originals bestätigen	Подтвердить перезапись оригинала
+确认替换目标文件	Confirm replacing target file	確認替換目標檔案	保存先ファイルの置き換え確認	Confirmer le remplacement du fichier cible	Ersetzen der Zieldatei bestätigen	Подтвердить замену целевого файла
+请先选择要提取的页面	Select pages to extract first	請先選取要擷取的頁面	先に抽出するページを選択してください	Sélectionnez d'abord les pages à extraire	Bitte zuerst die zu extrahierenden Seiten auswählen	Сначала выберите страницы для извлечения
+提取只能另存为新文件，不能覆盖原文	Extraction can only save to a new file, not overwrite the source	擷取只能另存為新檔案，不能覆蓋原文	抽出は新しいファイルへの保存のみで、元ファイルは上書きできません	L'extraction ne peut être enregistrée que dans un nouveau fichier, pas écraser la source	Das Extrahieren kann nur in eine neue Datei speichern, nicht die Quelle überschreiben	Извлечение можно сохранить только в новый файл, исходный перезаписать нельзя
+页面操作	Page actions	頁面操作	ページ操作	Actions sur les pages	Seitenaktionen	Действия со страницами
+对当前选择生效；操作可撤销。	Applies to the current selection; actions can be undone.	對目前選取生效；操作可復原。	現在の選択に適用されます。操作は元に戻せます。	S'applique à la sélection actuelle ; les actions sont annulables.	Gilt für die aktuelle Auswahl; Aktionen sind widerrufbar.	Применяется к текущему выбору; действия можно отменить.
+撤销	Undo	復原	元に戻す	Annuler	Rückgängig	Отменить
+重做	Redo	重做	やり直し	Rétablir	Wiederholen	Повторить
+还原	Reset	還原	リセット	Réinitialiser	Zurücksetzen	Сбросить
+删除所选	Delete selected	刪除所選	選択を削除	Supprimer la sélection	Ausgewählte löschen	Удалить выбранное
+至少保留 1 页；快捷键 Del	Keep at least 1 page; shortcut: Del	至少保留 1 頁；快捷鍵 Del	少なくとも 1 ページは残してください。ショートカット：Del	Conserver au moins 1 page ; raccourci Del	Mindestens 1 Seite behalten; Kürzel: Entf	Должна остаться хотя бы 1 страница; клавиша Del
+仅保留所选	Keep selected	僅保留所選	選択を残す	Garder la sélection	Nur Ausgewählte	Оставить выбранные
+提取所选为新 PDF…	Extract selected…	擷取所選…	選択を抽出…	Extraire la sélection…	Auswahl extrahieren…	Извлечь выбранное…
+移到开头	Move to start	移到開頭	先頭へ移動	Déplacer au début	An den Anfang verschieben	Переместить в начало
+移到末尾	Move to end	移到末尾	末尾へ移動	Déplacer à la fin	An das Ende verschieben	Переместить в конец
+例：选「末页」→ 删除所选；选「后 2 页」→ 删除所选；选「首尾」→ 删除所选。	Example: select “Last” → Delete selected; select “Last 2” → Delete selected; select “First + last” → Delete selected.	例：選「末頁」→ 刪除所選；選「後 2 頁」→ 刪除所選；選「首尾」→ 刪除所選。	例：「末尾」を選択 → 選択を削除。「末尾 2 ページ」を選択 → 選択を削除。「先頭と末尾」を選択 → 選択を削除。	Exemple : sélectionnez « Dernière » → Supprimer la sélection ; « 2 dernières » → Supprimer la sélection ; « Première + dernière » → Supprimer la sélection.	Beispiel: „Letzte“ wählen → Ausgewählte löschen; „Letzte 2“ wählen → Ausgewählte löschen; „Erste + letzte“ wählen → Ausgewählte löschen.	Пример: выберите «Последняя» → «Удалить выбранное»; «Последние 2» → «Удалить выбранное»; «Первая и последняя» → «Удалить выбранное».
+输出与保存	Output and save	輸出與儲存	出力と保存	Sortie et enregistrement	Ausgabe und Speichern	Вывод и сохранение
+输出文件名	Output file name	輸出檔名	出力ファイル名	Nom du fichier de sortie	Ausgabedateiname	Имя выходного файла
+另存为…	Save as…	另存為…	別名保存…	Parcourir…	Durchsuchen…	Обзор…
+另存为新文件（推荐）	New file (recommended)	另存為新檔案（建議）	新しいファイル（推奨）	Nouveau fichier (recommandé)	Neue Datei (empfohlen)	Новый файл (рекоменд.)
+覆盖原文件	Overwrite original	覆蓋原檔	元ファイルを上書き	Écraser l'original	Original überschreiben	Перезаписать оригинал
+保存前会再次确认：将覆盖原文件且无法恢复。	You will be asked to confirm again before saving: the original will be overwritten and cannot be recovered.	儲存前會再次確認：將覆蓋原檔且無法復原。	保存前に再度確認します：元ファイルは上書きされ元に戻せません。	Une confirmation sera demandée avant l'enregistrement : l'original sera écrasé et irrécupérable.	Vor dem Speichern wird erneut bestätigt: Das Original wird überschrieben und kann nicht wiederhergestellt werden.	Перед сохранением будет запрошено подтверждение: оригинал перезапишется без возможности восстановления.
+保存 PDF	Save PDF	儲存 PDF	PDF を保存	Enregistrer le PDF	PDF speichern	Сохранить PDF
+操作记录	Action history	操作記錄	操作履歴	Historique des actions	Aktionsverlauf	История действий
+尚未修改。删除、移动等操作会显示在这里，可逐步撤销。	No changes yet. Actions such as delete or move will appear here and can be undone step by step.	尚未修改。刪除、移動等操作會顯示在這裡，可逐步復原。	まだ変更はありません。削除や移動などの操作がここに表示され、順に元に戻せます。	Aucune modification. Les actions comme supprimer ou déplacer apparaîtront ici et seront annulables étape par étape.	Noch keine Änderungen. Aktionen wie Löschen oder Verschieben erscheinen hier und können schrittweise widerrufen werden.	Изменений пока нет. Действия вроде удаления или перемещения появятся здесь, их можно отменять по шагам.

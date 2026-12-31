@@ -398,6 +398,7 @@ fn add_image(
 
 #[test]
 fn images_export_skips_predictor_and_uses_unique_names() {
+    pdfscalpel::i18n::set_lang(pdfscalpel::i18n::Lang::ZhHans);
     let mut doc = simple_pdf(1, "q Q");
     let page_id = page_ids(&doc)[0];
     // 4x2 RGB，PNG Predictor 12，每行一个 0 号 filter 字节。
@@ -548,6 +549,7 @@ fn wm_remove_keeps_annotations_unless_explicitly_requested_and_dryrun_counts_the
 
 #[test]
 fn destructive_actions_refuse_same_path_but_ordinary_edits_allow_it() {
+    pdfscalpel::i18n::set_lang(pdfscalpel::i18n::Lang::ZhHans);
     let dir = temp_dir("policy");
     let path = dir.join("doc.pdf");
     simple_pdf(1, "BT /F1 12 Tf 72 700 Td (Overwrite test) Tj ET")

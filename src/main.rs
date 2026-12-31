@@ -1,21 +1,77 @@
+use pdfscalpel::i18n::tr;
+use pdfscalpel::tf;
 use pdfscalpel::{jobs, pdfops, watermark};
 #[cfg(feature = "gui")]
 use pdfscalpel::gui;
 
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use pdfscalpel::i18n;
 use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(
     name = "PdfScalpel",
     version,
-    about = "PdfScalpel：像手术刀一样精细修改 PDF"
+    about = tr("PdfScalpel：像手术刀一样精细修改 PDF")
 )]
 struct Cli {
+    /// 界面语言：en / zh-CN / zh-TW / ja / fr / de / ru（默认英文）
+    #[arg(long, global = true, value_name = "LANG")]
+    lang: Option<String>,
     /// 不带任何子命令时，直接打开图形界面（方便双击运行）
     #[command(subcommand)]
     cmd: Option<Cmd>,
+}
+
+// 提前从命令行里找出 `--lang`，这样连 `--help` 也能用选定的语言显示。
+fn prescan_lang() -> Option<String> {
+    let mut it = std::env::args().skip(1);
+    while let Some(a) = it.next() {
+        if a == "--lang" {
+            return it.next();
+        }
+        if let Some(v) = a.strip_prefix("--lang=") {
+            return Some(v.to_string());
+        }
+    }
+    None
+}
+
+// clap 的说明文字来自文档注释（编译期字面量），这里在解析前按当前语言查表替换。
+fn localize_command(mut cmd: clap::Command) -> clap::Command {
+    if let Some(about) = cmd.get_about() {
+        let s = about.to_string();
+        let t = i18n::translated(s.trim());
+        if t != s.trim() {
+            cmd = cmd.about(t);
+        }
+    }
+    if let Some(about_long) = cmd.get_long_about() {
+        let s = about_long.to_string();
+        let t = i18n::translated(s.trim());
+        if t != s.trim() {
+            cmd = cmd.long_about(t);
+        }
+    }
+    cmd = cmd.mut_args(|mut arg| {
+        if let Some(h) = arg.get_help() {
+            let s = h.to_string();
+            let t = i18n::translated(s.trim());
+            if t != s.trim() {
+                arg = arg.help(t);
+            }
+        }
+        if let Some(h) = arg.get_long_help() {
+            let s = h.to_string();
+            let t = i18n::translated(s.trim());
+            if t != s.trim() {
+                arg = arg.long_help(t);
+            }
+        }
+        arg
+    });
+    cmd.mut_subcommands(localize_command)
 }
 
 #[derive(Subcommand)]
@@ -359,20 +415,23 @@ fn main() -> Result<()> {
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
-    let cli = Cli::parse();
+    let lang_arg = prescan_lang();
+    i18n::init_with(lang_arg.as_deref());
+    let matches = localize_command(Cli::command()).get_matches();
+    let cli = Cli::from_arg_matches(&matches)?;
     let cmd = match cli.cmd {
         Some(c) => c,
         None => {
             #[cfg(feature = "gui")]
             {
-                println!("未指定子命令，打开图形界面…（命令行用法见 PdfScalpel --help）");
+                println!("{}", tr("未指定子命令，打开图形界面…（命令行用法见 PdfScalpel --help）"));
                 gui::launch(Vec::new(), None, false)?;
                 return Ok(());
             }
             #[cfg(not(feature = "gui"))]
             {
-                eprintln!("本程序编译时未启用图形界面，请查看 PdfScalpel --help 使用命令行");
-                anyhow::bail!("未启用 gui 特性");
+                eprintln!("{}", tr("本程序编译时未启用图形界面，请查看 PdfScalpel --help 使用命令行"));
+                anyhow::bail!("{}", tr("未启用 gui 特性"));
             }
         }
     };
@@ -436,7 +495,7 @@ fn main() -> Result<()> {
                 let doc = pdfops::load(&input)?;
                 let total = doc.get_pages().len();
                 let cands = watermark::detect(&doc, min_pages)?;
-                println!("文件: {}  页数: {total}", input.display());
+                println!("{}", tf!("文件: {}  页数: {}", input.display(), total));
                 print!("{}", jobs::format_candidates(&cands, total));
             }
             WmCmd::Remove {
@@ -462,27 +521,18 @@ fn main() -> Result<()> {
                 if interactive {
                     use std::io::{IsTerminal, Write};
                     if !std::io::stdin().is_terminal() {
-                        anyhow::bail!("交互选择需要终端；脚本环境请用 --id 指定编号");
+                        anyhow::bail!("{}", tr("交互选择需要终端；脚本环境请用 --id 指定编号"));
                     }
                     let doc = pdfops::load(&input)?;
                     let total = doc.get_pages().len();
                     let cands = watermark::detect(&doc, 2)?;
                     if cands.is_empty() {
-                        println!("没有候选水印");
+                        println!("{}", tr("没有候选水印"));
                         return Ok(());
                     }
-                    println!("共 {} 个候选，逐条确认（回车默认保留）：", cands.len());
+                    println!("{}", tf!("共 {} 个候选，逐条确认（回车默认保留）：", cands.len()));
                     for c in &cands {
-                        print!(
-                            "  #{} [{}] {} {}/{} 页  {}{} 删除? [y/N] ",
-                            c.id,
-                            c.role.label(),
-                            c.kind.label(),
-                            c.pages.len(),
-                            total,
-                            c.score,
-                            if c.text.is_empty() { String::new() } else { format!(" \"{}\"", c.text.chars().take(30).collect::<String>()) }
-                        );
+                        print!("{}", tf!("  #{} [{}] {} {}/{} 页  {}{} 删除? [y/N] ", c.id, c.role.label(), c.kind.label(), c.pages.len(), total, c.score, if c.text.is_empty() { String::new() } else { format!(" \"{}\"", c.text.chars().take(30).collect::<String>()) }));
                         std::io::stdout().flush()?;
                         let mut line = String::new();
                         std::io::stdin().read_line(&mut line)?;
@@ -495,9 +545,9 @@ fn main() -> Result<()> {
                     let doc = pdfops::load(&input)?;
                     let total = doc.get_pages().len();
                     let cands = watermark::detect(&doc, 2)?;
-                    println!("文件: {}  页数: {total}", input.display());
+                    println!("{}", tf!("文件: {}  页数: {}", input.display(), total));
                     print!("{}", jobs::format_candidates(&cands, total));
-                    println!("未做任何修改。用 --id 选择编号，或 --text 指定文字；确认可批量再用 --min-score。");
+                    println!("{}", tr("未做任何修改。用 --id 选择编号，或 --text 指定文字；确认可批量再用 --min-score。"));
                     return Ok(());
                 }
                 print!(
@@ -541,7 +591,7 @@ fn main() -> Result<()> {
                     pages.unwrap_or_default()
                 };
                 if spec.trim().is_empty() {
-                    anyhow::bail!("请用 --pages 指定作用范围（如 1-,3-8），确认要处理整个文档再加 --all");
+                    anyhow::bail!("{}", tr("请用 --pages 指定作用范围（如 1-,3-8），确认要处理整个文档再加 --all"));
                 }
                 print!(
                     "{}",
@@ -577,7 +627,7 @@ fn main() -> Result<()> {
         Cmd::Gui { inputs, tab, detect, selftest } => {
             let files = if inputs.is_empty() { Vec::new() } else { jobs::expand(&inputs)? };
             let t = match &tab {
-                Some(x) => Some(gui::parse_tab(x).ok_or_else(|| anyhow::anyhow!("不认识的标签页: {x}"))?),
+                Some(x) => Some(gui::parse_tab(x).ok_or_else(|| anyhow::anyhow!("{}", tf!("不认识的标签页: {}", x)))?),
                 None => None,
             };
             if selftest {

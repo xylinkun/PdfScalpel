@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 04 (keys 176..219)
+重新识别	Detect again	重新偵測	再検出	Détecter à nouveau	Erneut erkennen	Найти заново
+页面预览+候选框	Page preview + candidate boxes	頁面預覽 + 候選框	ページプレビュー + 候補枠	Aperçu + cadres des candidats	Seitenvorschau + Kandidatenrahmen	Предпросмотр + рамки кандидатов
+点「识别候选」后，这里列出每一条判定结果；默认全部不勾选。	After clicking Detect candidates, each result is listed here; all are unchecked by default.	點「偵測候選」後，這裡列出每一條判定結果；預設全部不勾選。	「候補を検出」をクリックすると、各判定結果がここに表示されます。既定ではすべて未選択です。	Après « Détecter les candidats », chaque résultat est listé ici ; tous décochés par défaut.	Nach „Kandidaten erkennen“ wird jedes Ergebnis hier aufgeführt; standardmäßig alle unmarkiert.	После «Найти кандидатов» здесь перечисляются все результаты; по умолчанию все сняты.
+候选列表	Candidate list	候選列表	候補一覧	Liste des candidats	Kandidatenliste	Список кандидатов
+筛选生效	Filter active	篩選生效	絞り込み適用中	Filtre actif	Filter aktiv	Фильтр активен
+清除全部筛选	Clear all filters	清除全部篩選	すべての絞り込みを解除	Effacer tous les filtres	Alle Filter löschen	Сбросить все фильтры
+选	Sel.	選	選択	Sél.	Ausw.	Выбр.
+编号	No.	編號	番号	N°	Nr.	№
+角色	Role	角色	役割	Rôle	Rolle	Роль
+类型	Type	類型	種類	Type	Typ	Тип
+内容 / 缩略图	Content / thumbnail	內容 / 縮圖	内容 / サムネイル	Contenu / vignette	Inhalt / Vorschau	Содержимое / миниатюра
+页/总	Page/total	頁/總	ページ/合計	Page/total	Seite/Gesamt	Стр./всего
+分数	Score	分數	スコア	Score	Punktzahl	Оценка
+无缩略图	No thumbnail	無縮圖	サムネイルなし	Aucune vignette	Keine Vorschau	Нет миниатюры
+表单对象（见页面预览框）	Form object (see page preview box)	表單物件（見頁面預覽框）	フォームオブジェクト（ページプレビューの枠を参照）	Objet formulaire (voir le cadre d'aperçu)	Formularobjekt (siehe Rahmen in der Vorschau)	Объект формы (см. рамку на предпросмотре)
+矢量图形（见页面预览框）	Vector graphic (see page preview box)	向量圖形（見頁面預覽框）	ベクターグラフィック（ページプレビューの枠を参照）	Graphique vectoriel (voir le cadre d'aperçu)	Vektorgrafik (siehe Rahmen in der Vorschau)	Векторная графика (см. рамку на предпросмотре)
+筛选后没有匹配的候选。点列头可调整筛选，或点「清除全部筛选」。	No candidates match the filter. Click a column header to adjust filters, or click Clear all filters.	篩選後沒有符合的候選。點欄位標題可調整篩選，或點「清除全部篩選」。	絞り込みに一致する候補はありません。列見出しで絞り込みを調整するか、「すべての絞り込みを解除」をクリックしてください。	Aucun candidat ne correspond au filtre. Cliquez sur un en-tête pour ajuster, ou sur Effacer tous les filtres.	Keine Kandidaten entsprechen dem Filter. Spaltenüberschrift anklicken, um den Filter anzupassen, oder Alle Filter löschen.	Подходящих кандидатов нет. Нажмите заголовок столбца, чтобы изменить фильтр, или «Сбросить все фильтры».
+页面预览	Page preview	頁面預覽	ページプレビュー	Aperçu de la page	Seitenvorschau	Предпросмотр страницы
+批量操作	Batch actions	批次操作	一括操作	Actions par lot	Stapelaktionen	Пакетные действия
+预览所选	Preview selected	預覽所選	選択をプレビュー	Aperçu de la sélection	Auswahl in Vorschau anzeigen	Предпросмотр выбранного
+按阈值	By threshold	依閾值	しきい値で	Par seuil	Nach Schwellenwert	По порогу
+如 70	e.g. 70	如 70	例：70	p. ex. 70	z. B. 70	напр. 70
+按文字	By text	依文字	テキストで	Par texte	Nach Text	По тексту
+传统文字水印	Traditional text watermark	傳統文字浮水印	一般的なテキスト透かし	Filigrane texte classique	Klassisches Textwasserzeichen	Обычный текстовый водяной знак
+含需确认项	Include items needing review	含需確認項	要確認項目を含む	Inclure les éléments à vérifier	Prüfbedürftige einbeziehen	Включить требующие проверки
+含疑似logo	Include suspected logos	含疑似 logo	ロゴ疑いを含む	Inclure les logos présumés	Verdächtige Logos einbeziehen	Включить подозрительные логотипы
+同时删除注释水印	Also delete annotation watermarks	同時刪除註解浮水印	注釈の透かしも削除	Supprimer aussi les filigranes d'annotation	Auch Anmerkungs-Wasserzeichen löschen	Также удалить водяные знаки-аннотации
+提示：重复不等于水印。疑似 logo/页眉默认保护，需要你显式勾选。	Tip: repetition does not equal a watermark. Suspected logos/headers are protected by default and require explicit selection.	提示：重複不等於浮水印。疑似 logo/頁首預設受保護，需要你明確勾選。	ヒント：繰り返しは透かしとは限りません。ロゴ/ヘッダーの疑いがあるものは既定で保護され、明示的に選択する必要があります。	Astuce : la répétition ne signifie pas filigrane. Les logos/entêtes présumés sont protégés par défaut et exigent une sélection explicite.	Hinweis: Wiederholung heißt nicht Wasserzeichen. Verdächtige Logos/Kopfzeilen sind standardmäßig geschützt und müssen ausdrücklich ausgewählt werden.	Совет: повторение — ещё не признак водяного знака. Подозрительные логотипы/колонтитулы по умолчанию защищены, их нужно выбрать явно.
+加水印 · 页码	Watermark · Page numbers	加浮水印 · 頁碼	透かし · ページ番号	Filigrane · Numéros de page	Wasserzeichen · Seitenzahlen	Водяные знаки · Нумерация
+为当前 PDF 添加文字水印或页码；结果另存为新文件。	Add a text watermark or page numbers to the current PDF; the result is saved as a new file.	為目前 PDF 新增文字浮水印或頁碼；結果另存為新檔案。	現在の PDF にテキスト透かしやページ番号を追加します。結果は新しいファイルとして保存されます。	Ajoutez un filigrane texte ou des numéros de page au PDF ; le résultat est enregistré dans un nouveau fichier.	Fügt der aktuellen PDF ein Textwasserzeichen oder Seitenzahlen hinzu; das Ergebnis wird als neue Datei gespeichert.	Добавьте текстовый водяной знак или номера страниц в текущий PDF; результат сохраняется в новый файл.
+添加文字水印	Add text watermark	新增文字浮水印	テキスト透かしを追加	Ajouter un filigrane texte	Textwasserzeichen hinzufügen	Добавить текстовый водяной знак
+文字	Text	文字	テキスト	Texte	Text	Текст
+字号	Font size	字級	フォントサイズ	Taille de police	Schriftgröße	Размер шрифта
+角度	Angle	角度	角度	Angle	Winkel	Угол
+透明度	Opacity	不透明度	不透明度	Opacité	Deckkraft	Непрозрачность
+当前水印字体为内置 Helvetica，中文会被替换成 ?。	The built-in watermark font is Helvetica; CJK characters will be replaced with ?.	目前浮水印字型為內建 Helvetica，中文會被替換成 ?。	透かしのフォントは組み込みの Helvetica のため、日本語などの文字は ? に置き換わります。	La police intégrée du filigrane est Helvetica ; les caractères CJK seront remplacés par ?.	Die integrierte Wasserzeichen-Schrift ist Helvetica; CJK-Zeichen werden durch ? ersetzt.	Встроенный шрифт водяного знака — Helvetica; символы CJK заменяются на ?.
+添加页码	Add page numbers	新增頁碼	ページ番号を追加	Ajouter des numéros de page	Seitenzahlen hinzufügen	Добавить нумерацию страниц
+格式	Format	格式	書式	Format	Format	Формат
+位置	Position	位置	位置	Position	Position	Позиция
+起始	Start	起始	開始	Départ	Start	Начало
+该文件无法用 pdfium 打开（可能已加密）	This file cannot be opened with pdfium (it may be encrypted)	此檔案無法以 pdfium 開啟（可能已加密）	このファイルは pdfium で開けません（暗号化されている可能性があります）	Ce fichier ne peut pas être ouvert avec pdfium (peut être chiffré)	Diese Datei kann nicht mit pdfium geöffnet werden (möglicherweise verschlüsselt)	Не удалось открыть файл через pdfium (возможно, он зашифрован)
+宽度	Width	寬度	幅	Largeur	Breite	Ширина
+重画	Redraw	重畫	再描画	Redessiner	Neu zeichnen	Перерисовать
+内容流：查看与正则替换	Content stream: inspect and regex replace	內容流：檢視與正規表示式替換	コンテンツストリーム：表示と正規表現置換	Flux de contenu : inspection et remplacement regex	Inhaltsstream: Anzeigen und Regex-Ersetzung	Поток содержимого: просмотр и замена по регулярному выражению

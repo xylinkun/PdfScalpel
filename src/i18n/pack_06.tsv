@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 06 (keys 264..307)
+PdfScalpel 就绪。载入 {} 个文件；可直接把 PDF 拖进窗口。	PdfScalpel ready. Loaded {} file(s); drop PDFs directly into the window.	PdfScalpel 就緒。已載入 {} 個檔案；可直接把 PDF 拖入視窗。	PdfScalpel の準備ができました。{} 件のファイルを読み込みました。PDF をウィンドウにドロップできます。	PdfScalpel prêt. {} fichier(s) chargé(s) ; glissez des PDF directement dans la fenêtre.	PdfScalpel bereit. {} Datei(en) geladen; PDFs direkt ins Fenster ziehen.	PdfScalpel готов. Загружено файлов: {}; PDF можно перетащить в окно.
+识别失败: {}	Detection failed: {}	偵測失敗: {}	検出に失敗しました: {}	Échec de la détection : {}	Erkennung fehlgeschlagen: {}	Ошибка поиска: {}
+失败: {}	Failed: {}	失敗: {}	失敗しました: {}	Échec : {}	Fehlgeschlagen: {}	Ошибка: {}
+  原因: {}	  Reason: {}	  原因: {}	  原因: {}	  Raison : {}	  Ursache: {}	  Причина: {}
+新增 {} 个文件	Added {} file(s)	新增 {} 個檔案	{} 件のファイルを追加しました	{} fichier(s) ajouté(s)	{} Datei(en) hinzugefügt	Добавлено файлов: {}
+已载入 {} 个文件	Loaded {} file(s)	已載入 {} 個檔案	{} 件のファイルを読み込みました	{} fichier(s) chargé(s)	{} Datei(en) geladen	Загружено файлов: {}
+语言: {}	Language: {}	語言: {}	言語: {}	Langue : {}	Sprache: {}	Язык: {}
+{} 行	{} lines	{} 行	{} 行	{} lignes	{} Zeilen	строк: {}
+{} 个	{} items	{} 個	{} 件	{} éléments	{} Einträge	элементов: {}
+添加失败: {}	Add failed: {}	新增失敗: {}	追加に失敗しました: {}	Échec de l'ajout : {}	Hinzufügen fehlgeschlagen: {}	Не удалось добавить: {}
+页面工作台：{} 没有页面	Page workbench: {} has no pages	頁面工作台：{} 沒有頁面	ページワークベンチ：{} にページがありません	Atelier des pages : {} n'a aucune page	Seitenwerkbank: {} hat keine Seiten	Мастерская страниц: в {} нет страниц
+页面工作台打开 {} 失败: {}	Page workbench failed to open {}: {}	頁面工作台開啟 {} 失敗: {}	ページワークベンチで {} を開けませんでした: {}	L'atelier des pages n'a pas pu ouvrir {} : {}	Seitenwerkbank konnte {} nicht öffnen: {}	Мастерская страниц не смогла открыть {}: {}
+共 {} 页	{} pages in total	共 {} 頁	全 {} ページ	{} pages au total	{} Seiten insgesamt	Всего страниц: {}
+已选 {} 页	{} page(s) selected	已選 {} 頁	{} ページ選択中	{} page(s) sélectionnée(s)	{} Seite(n) ausgewählt	Выбрано страниц: {}
+正在渲染缩略图 {}/{}	Rendering thumbnails {}/{}	正在渲染縮圖 {}/{}	サムネイルを描画中 {}/{}	Rendu des vignettes {}/{}	Vorschaubilder werden gerendert {}/{}	Отрисовка миниатюр {}/{}
+{}  已选	{}  selected	{}  已選	{}  選択済み	{}  sélectionné	{}  ausgewählt	{}  выбрано
+原第 {} 页\n无预览：{}	Original page {}\nNo preview: {}	原第 {} 頁\n無預覽：{}	元の {} ページ目\nプレビューなし：{}	Page originale {}\nAperçu indisponible : {}	Originalseite {}\nKeine Vorschau: {}	Исходная страница {}\nНет предпросмотра: {}
+原第 {} 页	Original page {}	原第 {} 頁	元の {} ページ目	Page originale {}	Originalseite {}	Исходная страница {}
+移动失败: {}	Move failed: {}	移動失敗: {}	移動に失敗しました: {}	Échec du déplacement : {}	Verschieben fehlgeschlagen: {}	Не удалось переместить: {}
+正在拖动原第 {} 页：松开会放到第 {} 个位置	Dragging original page {}: release to place at position {}	正在拖曳原第 {} 頁：鬆開後會放到第 {} 個位置	元の {} ページ目をドラッグ中：離すと {} 番目の位置に配置します	Glissement de la page originale {} : relâchez pour placer en position {}	Originalseite {} wird gezogen: Loslassen platziert sie an Position {}	Перетаскивание исходной страницы {}: отпустите, чтобы поставить на позицию {}
+将覆盖原文件且无法恢复：\n{}	The original will be overwritten and cannot be recovered:\n{}	將覆蓋原檔且無法復原：\n{}	元ファイルを上書きし、元に戻せません：\n{}	L'original sera écrasé et irrécupérable :\n{}	Das Original wird überschrieben und kann nicht wiederhergestellt werden:\n{}	Оригинал будет перезаписан без возможности восстановления:\n{}
+目标文件已存在，是否替换？\n{}	Target file already exists. Replace it?\n{}	目標檔案已存在，是否替換？\n{}	保存先ファイルがすでに存在します。置き換えますか？\n{}	Le fichier cible existe déjà. Le remplacer ?\n{}	Die Zieldatei existiert bereits. Ersetzen?\n{}	Целевой файл уже существует. Заменить?\n{}
+已保存 {} 页 -> {}	Saved {} pages -> {}	已儲存 {} 頁 -> {}	{} ページを保存しました -> {}	{} pages enregistrées -> {}	{} Seiten gespeichert -> {}	Сохранено страниц: {} -> {}
+保存失败: {}	Save failed: {}	儲存失敗: {}	保存に失敗しました: {}	Échec de l'enregistrement : {}	Speichern fehlgeschlagen: {}	Не удалось сохранить: {}
+已提取 {} 页 -> {}	Extracted {} pages -> {}	已擷取 {} 頁 -> {}	{} ページを抽出しました -> {}	{} pages extraites -> {}	{} Seiten extrahiert -> {}	Извлечено страниц: {} -> {}
+提取失败: {}	Extraction failed: {}	擷取失敗: {}	抽出に失敗しました: {}	Échec de l'extraction : {}	Extrahieren fehlgeschlagen: {}	Не удалось извлечь: {}
+第 {}–{} / {} 页	Pages {}–{} / {}	第 {}–{} / {} 頁	{}–{} / {} ページ	Pages {}–{} / {}	Seiten {}–{} / {}	Страницы {}–{} / {}
+第 {} / {} 页	Page {} / {}	第 {} / {} 頁	{} / {} ページ	Page {} / {}	Seite {} / {}	Страница {} / {}
+0 / {} 页	0 / {} pages	0 / {} 頁	0 / {} ページ	0 / {} pages	0 / {} Seiten	0 / {} стр.
+该文件无法用 pdfium 打开（可能已加密）: {}	This file cannot be opened with pdfium (it may be encrypted): {}	此檔案無法以 pdfium 開啟（可能已加密）: {}	このファイルは pdfium で開けません（暗号化されている可能性があります）: {}	Ce fichier ne peut pas être ouvert avec pdfium (peut être chiffré) : {}	Diese Datei kann nicht mit pdfium geöffnet werden (möglicherweise verschlüsselt): {}	Не удалось открыть файл через pdfium (возможно, он зашифрован): {}
+渲染失败: {}	Rendering failed: {}	渲染失敗: {}	描画に失敗しました: {}	Échec du rendu : {}	Rendern fehlgeschlagen: {}	Ошибка отрисовки: {}
+当前目标: {}（{}）	Current target: {} ({})	目前目標: {}（{}）	現在の対象: {}（{}）	Cible actuelle : {} ({})	Aktuelles Ziel: {} ({})	Текущая цель: {} ({})
+读取源 PDF 失败: {}	Failed to read source PDF: {}	讀取來源 PDF 失敗: {}	元 PDF の読み込みに失敗しました: {}	Impossible de lire le PDF source : {}	Quell-PDF konnte nicht gelesen werden: {}	Не удалось прочитать исходный PDF: {}
+显示 {} / {} 个候选（当前文档 {} 页）	Showing {} / {} candidates (current document: {} pages)	顯示 {} / {} 個候選（目前文件 {} 頁）	{} / {} 件の候補を表示中（現在の文書は {} ページ）	Affichage de {} / {} candidats (document actuel : {} pages)	{} / {} Kandidaten angezeigt (aktuelles Dokument: {} Seiten)	Показано {} / {} кандидатов (текущий документ: {} стр.)
+位置 ({}%, {}%)  理由: {}	Position ({}%, {}%)  Reason: {}	位置 ({}%, {}%)  理由: {}	位置 ({}%, {}%)  理由: {}	Position ({}%, {}%)  Raison : {}	Position ({}%, {}%)  Grund: {}	Позиция ({}%, {}%)  Причина: {}
+已勾选 {} 项（其中 {} 项被筛选隐藏，删除仍会包含）	{} selected ({} hidden by filters; deletion still includes them)	已勾選 {} 項（其中 {} 項被篩選隱藏，刪除仍會包含）	{} 件選択中（うち {} 件は絞り込みで非表示ですが、削除対象に含まれます）	{} sélectionné(s) ({} masqué(s) par le filtre ; la suppression les inclut)	{} ausgewählt ({} durch Filter verborgen; Löschen schließt sie ein)	Выбрано {} (из них {} скрыто фильтром; удаление всё равно их включит)
+已勾选 {} 项	{} selected	已勾選 {} 項	{} 件選択中	{} sélectionné(s)	{} ausgewählt	Выбрано: {}
+pdfium 已就绪: {}	pdfium ready: {}	pdfium 已就緒: {}	pdfium の準備ができました: {}	pdfium prêt : {}	pdfium bereit: {}	pdfium готов: {}
+预览第 {}/{} 页	Preview page {}/{}	預覽第 {}/{} 頁	プレビュー {}/{} ページ	Aperçu page {}/{}	Vorschau Seite {}/{}	Просмотр страницы {}/{}
+预览失败: {}	Preview failed: {}	預覽失敗: {}	プレビューに失敗しました: {}	Échec de l'aperçu : {}	Vorschau fehlgeschlagen: {}	Ошибка предпросмотра: {}
+蓝框=未勾选候选，红框=已选待删除；共 {} 个候选落在此页	Blue box = unchecked candidate, red box = selected for deletion; {} candidates on this page	藍框=未勾選候選，紅框=已選待刪除；共 {} 個候選落在此頁	青枠=未選択の候補、赤枠=削除予定。このページに {} 件の候補があります	Cadre bleu = candidat décoché, rouge = sélectionné pour suppression ; {} candidats sur cette page	Blauer Rahmen = nicht markiert, roter Rahmen = zum Löschen ausgewählt; {} Kandidaten auf dieser Seite	Синяя рамка = не отмечен, красная = выбран для удаления; кандидатов на странице: {}
+「{}」的页码「{}」不是数字	“{}” has an invalid page number “{}”	「{}」的頁碼「{}」不是數字	「{}」のページ番号「{}」が数値ではありません	« {} » a un numéro de page invalide « {} »	„{}“ hat eine ungültige Seitenzahl „{}“	У «{}» недопустимый номер страницы «{}»
+断言命中数「{}」不是数字	Expected match count “{}” is not a number	預期命中數「{}」不是數字	想定一致数「{}」が数値ではありません	Le nombre de correspondances attendu « {} » n'est pas un nombre	Die erwartete Trefferzahl „{}“ ist keine Zahl	Ожидаемое число совпадений «{}» не является числом
+{} 没有书签，可以点「加同级」从头建（共 {} 页）	{} has no bookmarks; you can click Add sibling to create one ({} pages)	{} 沒有書籤，可以點「加同級」從頭建（共 {} 頁）	{} にはしおりがありません。「同じ階層に追加」から作成できます（全 {} ページ）	{} n'a aucun signet ; cliquez sur Ajouter au même niveau pour en créer ({} pages)	{} hat keine Lesezeichen; klicken Sie auf Gleichrangig hinzufügen, um anzulegen ({} Seiten)	В {} нет закладок; нажмите «Добавить на тот же уровень», чтобы создать (всего {} стр.)

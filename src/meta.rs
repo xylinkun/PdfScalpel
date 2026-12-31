@@ -1,4 +1,6 @@
 //! 文件属性的批量导出/导入（TSV）。
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{Context, Result};
 use lopdf::{Dictionary, Document, Object};
 use std::path::{Path, PathBuf};
@@ -52,11 +54,11 @@ fn set_info(doc: &mut Document, key: &str, val: &str) -> Result<()> {
 
 pub fn export(paths: &[PathBuf], out: &Path) -> Result<usize> {
     for p in paths {
-        crate::safeio::refuse_overwrite(out, p, "输入 PDF（这里要导出的是 TSV 文本）")?;
+        crate::safeio::refuse_overwrite(out, p, tr("输入 PDF（这里要导出的是 TSV 文本）"))?;
     }
     let mut lines = vec![HEADER.join("\t")];
     for p in paths {
-        let doc = Document::load(p).with_context(|| format!("打开 {} 失败", p.display()))?;
+        let doc = Document::load(p).with_context(|| tf!("打开 {} 失败", p.display()))?;
         let pages = doc.get_pages().len();
         let enc = if doc.is_encrypted() { "是" } else { "否" };
         let mut row = vec![
@@ -83,13 +85,13 @@ pub fn export(paths: &[PathBuf], out: &Path) -> Result<usize> {
         std::fs::write(tmp, data.as_bytes())?;
         Ok(())
     })
-    .with_context(|| format!("写入 {} 失败", out.display()))?;
+    .with_context(|| tf!("写入 {} 失败", out.display()))?;
     Ok(lines.len() - 1)
 }
 
 pub fn import(tsv: &Path, outdir: Option<&Path>) -> Result<usize> {
     let text = std::fs::read_to_string(tsv)
-        .with_context(|| format!("读取 {} 失败", tsv.display()))?;
+        .with_context(|| tf!("读取 {} 失败", tsv.display()))?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let keys = [
         "Title",
@@ -123,7 +125,7 @@ pub fn import(tsv: &Path, outdir: Option<&Path>) -> Result<usize> {
             }
         }
         let mut doc = Document::load(&src)
-            .with_context(|| format!("打开 {} 失败", src.display()))?;
+            .with_context(|| tf!("打开 {} 失败", src.display()))?;
         for (k, idx) in keys.iter().zip(3..) {
             set_info(&mut doc, k, cols[idx].trim())?;
         }
@@ -138,7 +140,7 @@ pub fn import(tsv: &Path, outdir: Option<&Path>) -> Result<usize> {
             }
             None => src.with_file_name(format!("{stem}_meta.pdf")),
         };
-        crate::safeio::refuse_overwrite(&dest, tsv, "TSV 输入文件")?;
+        crate::safeio::refuse_overwrite(&dest, tsv, tr("TSV 输入文件"))?;
         crate::safeio::save_pdf(&mut doc, &dest)?;
         n += 1;
     }

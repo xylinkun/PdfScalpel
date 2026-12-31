@@ -11,6 +11,7 @@
 // 与命令行版共用同一套模块（GUI 版只需要这些，不含 clap 命令行定义）
 #![allow(dead_code)]
 
+use pdfscalpel::tf;
 use pdfscalpel::{gui, jobs};
 
 use std::path::PathBuf;
@@ -21,6 +22,8 @@ fn main() {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
 
+    // 默认按已保存偏好/环境变量确定语言；下面解析到 --lang 时再覆盖。
+    pdfscalpel::i18n::init();
     // 命令行传入的路径当作待载入文件（支持把文件拖到 exe 图标上）。
     // 先识别参数再过滤存在性，否则 --no-detect / --tab 的值会被当成“不存在的路径”悄悄丢掉。
     let argv: Vec<String> = std::env::args().skip(1).collect();
@@ -35,6 +38,18 @@ fn main() {
                 tab = gui::parse_tab(v);
             }
             i += 2;
+            continue;
+        }
+        if a == "--lang" {
+            if let Some(v) = argv.get(i + 1) {
+                pdfscalpel::i18n::init_with(Some(v));
+            }
+            i += 2;
+            continue;
+        }
+        if let Some(v) = a.strip_prefix("--lang=") {
+            pdfscalpel::i18n::init_with(Some(v));
+            i += 1;
             continue;
         }
         if a.eq_ignore_ascii_case("--no-detect") || a.eq_ignore_ascii_case("/no-detect") {
@@ -60,11 +75,11 @@ fn main() {
         // 没有控制台，出错只能弹窗提示，否则用户什么都看不到
         #[cfg(windows)]
         {
-            let msg = format!("PdfScalpel 启动失败：{e}");
+            let msg = tf!("PdfScalpel 启动失败：{}", e);
             raw_dialog(&msg);
         }
         #[cfg(not(windows))]
-        eprintln!("PdfScalpel 启动失败：{e}");
+        eprintln!("{}", tf!("PdfScalpel 启动失败：{}", e));
     }
 }
 

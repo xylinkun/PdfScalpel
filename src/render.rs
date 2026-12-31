@@ -1,3 +1,5 @@
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use pdfium_render::prelude::*;
 use std::path::{Path, PathBuf};
@@ -45,9 +47,7 @@ pub fn find_library() -> Option<PathBuf> {
 }
 
 pub fn missing_hint() -> String {
-    format!(
-        "没找到 pdfium 动态库。请取一份预编译库（Windows: pdfium.dll / Linux: libpdfium.so / macOS: libpdfium.dylib），\n放到本程序同级或 ./libs 目录，或用环境变量 {ENV_VAR} 指向完整路径。\n常见取法：`pip download pypdfium2` 后解压 wheel，里面的 pypdfium2_raw/libpdfium.so 就是；或从 pdfium-binaries 发布页下载。"
-    )
+    tf!("没找到 pdfium 动态库。请取一份预编译库（Windows: pdfium.dll / Linux: libpdfium.so / macOS: libpdfium.dylib），\n放到本程序同级或 ./libs 目录，或用环境变量 {} 指向完整路径。\n常见取法：`pip download pypdfium2` 后解压 wheel，里面的 pypdfium2_raw/libpdfium.so 就是；或从 pdfium-binaries 发布页下载。", ENV_VAR)
 }
 
 pub struct Engine {
@@ -60,14 +60,14 @@ impl Engine {
         let lib = match hint {
             Some(h) => {
                 if !h.exists() {
-                    bail!("指定的 pdfium 库不存在: {}", h.display());
+                    bail!("{}", tf!("指定的 pdfium 库不存在: {}", h.display()));
                 }
                 h.to_path_buf()
             }
             None => find_library().with_context(|| missing_hint())?,
         };
         let bindings = Pdfium::bind_to_library(&lib)
-            .map_err(|e| anyhow::anyhow!("加载 {} 失败: {:?}", lib.display(), e))?;
+            .map_err(|e| anyhow::anyhow!("{}", tf!("加载 {} 失败: {}", lib.display(), format!("{:?}", e))))?;
         Ok(Engine {
             pdfium: Pdfium::new(bindings),
             lib,
@@ -81,19 +81,19 @@ impl Engine {
     pub fn load(&self, path: &Path) -> Result<PdfDocument<'_>> {
         self.pdfium
             .load_pdf_from_file(path, None)
-            .map_err(|e| anyhow::anyhow!("pdfium 打开失败: {:?}", e))
+            .map_err(|e| anyhow::anyhow!("{}", tf!("pdfium 打开失败: {}", format!("{:?}", e))))
     }
 
     pub fn render_rgba(&self, doc: &PdfDocument, page0: usize, width: u32) -> Result<image::RgbaImage> {
-        let idx: u16 = page0.try_into().map_err(|_| anyhow::anyhow!("页码超出 pdfium 上限"))?;
+        let idx: u16 = page0.try_into().map_err(|_| anyhow::anyhow!("{}", tr("页码超出 pdfium 上限")))?;
         let page = doc
             .pages()
             .get(idx)
-            .map_err(|e| anyhow::anyhow!("取第 {} 页失败: {:?}", page0 + 1, e))?;
+            .map_err(|e| anyhow::anyhow!("{}", tf!("取第 {} 页失败: {}", page0 + 1, format!("{:?}", e))))?;
         let cfg = PdfRenderConfig::new().set_target_width(width as i32);
         let bmp = page
             .render_with_config(&cfg)
-            .map_err(|e| anyhow::anyhow!("渲染第 {} 页失败: {:?}", page0 + 1, e))?;
+            .map_err(|e| anyhow::anyhow!("{}", tf!("渲染第 {} 页失败: {}", page0 + 1, format!("{:?}", e))))?;
         Ok(bmp.as_image().to_rgba8())
     }
 
@@ -110,7 +110,7 @@ impl Engine {
         }
         image::DynamicImage::ImageRgba8(img)
             .save(out)
-            .with_context(|| format!("写入 {} 失败", out.display()))?;
+            .with_context(|| tf!("写入 {} 失败", out.display()))?;
         Ok(out.to_path_buf())
     }
 }

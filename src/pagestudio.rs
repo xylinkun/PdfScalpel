@@ -2,6 +2,8 @@
 //!
 //! 所有删除/保留/移动只改内存中的“原页码顺序”，原 PDF 直到点保存才写入。
 
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -77,7 +79,7 @@ impl PagePlan {
     pub fn history(&self) -> Vec<String> {
         let mut v: Vec<String> = self.undo.iter().map(|e| e.label.clone()).collect();
         for e in self.redo.iter().rev() {
-            v.push(format!("{}（已撤销）", e.label));
+            v.push(tf!("{}（已撤销）", e.label));
         }
         v
     }
@@ -139,7 +141,7 @@ impl PagePlan {
 
     pub fn delete_selected(&mut self) -> std::result::Result<bool, String> {
         if self.state.selected.is_empty() {
-            return Err("请先选择要删除的页面".into());
+            return Err(tr("请先选择要删除的页面").into());
         }
         let n = self.state.selected.len();
         let order: Vec<usize> = self
@@ -150,14 +152,14 @@ impl PagePlan {
             .filter(|p| !self.state.selected.contains(p))
             .collect();
         if order.is_empty() {
-            return Err("至少保留 1 页，不能删除全部页面".into());
+            return Err(tr("至少保留 1 页，不能删除全部页面").into());
         }
-        Ok(self.apply(order, BTreeSet::new(), format!("删除所选 {n} 页")))
+        Ok(self.apply(order, BTreeSet::new(), tf!("删除所选 {} 页", n)))
     }
 
     pub fn keep_only_selected(&mut self) -> std::result::Result<bool, String> {
         if self.state.selected.is_empty() {
-            return Err("请先选择要保留的页面".into());
+            return Err(tr("请先选择要保留的页面").into());
         }
         let order: Vec<usize> = self
             .state
@@ -171,13 +173,13 @@ impl PagePlan {
         Ok(self.apply(
             order,
             BTreeSet::new(),
-            format!("仅保留所选 {kept} 页（删除 {removed} 页）"),
+            tf!("仅保留所选 {} 页（删除 {} 页）", kept, removed),
         ))
     }
 
     pub fn move_selected_to_start(&mut self) -> std::result::Result<bool, String> {
         if self.state.selected.is_empty() {
-            return Err("请先选择要移动的页面".into());
+            return Err(tr("请先选择要移动的页面").into());
         }
         let moving: Vec<usize> = self
             .state
@@ -198,12 +200,12 @@ impl PagePlan {
                 .copied()
                 .filter(|p| !self.state.selected.contains(p)),
         );
-        Ok(self.apply(order, self.state.selected.clone(), format!("把所选 {n} 页移到开头")))
+        Ok(self.apply(order, self.state.selected.clone(), tf!("把所选 {} 页移到开头", n)))
     }
 
     pub fn move_selected_to_end(&mut self) -> std::result::Result<bool, String> {
         if self.state.selected.is_empty() {
-            return Err("请先选择要移动的页面".into());
+            return Err(tr("请先选择要移动的页面").into());
         }
         let moving: Vec<usize> = self
             .state
@@ -224,13 +226,13 @@ impl PagePlan {
             .filter(|p| !self.state.selected.contains(p))
             .collect();
         order.extend(moving);
-        Ok(self.apply(order, self.state.selected.clone(), format!("把所选 {n} 页移到末尾")))
+        Ok(self.apply(order, self.state.selected.clone(), tf!("把所选 {} 页移到末尾", n)))
     }
 
     /// 把选中的一段移动到“原顺序中的第 slot 个间隙”（0..=当前页数）。
     pub fn move_selected_to_slot(&mut self, slot: usize) -> std::result::Result<bool, String> {
         if self.state.selected.is_empty() {
-            return Err("请先选择要拖动的页面".into());
+            return Err(tr("请先选择要拖动的页面").into());
         }
         let moving: Vec<usize> = self
             .state
@@ -239,16 +241,16 @@ impl PagePlan {
             .copied()
             .filter(|p| self.state.selected.contains(p))
             .collect();
-        let label = format!("拖动调整顺序（所选 {} 页）", moving.len());
+        let label = tf!("拖动调整顺序（所选 {} 页）", moving.len());
         self.move_originals_to_slot(&moving, slot, label)
     }
 
     /// 拖一个未选中的页面：只移动该页，其他选择保持不变。
     pub fn move_single_to_slot(&mut self, original: usize, slot: usize) -> std::result::Result<bool, String> {
         if !self.state.order.contains(&original) {
-            return Err("要移动的页面已不在当前页序中".into());
+            return Err(tr("要移动的页面已不在当前页序中").into());
         }
-        self.move_originals_to_slot(&[original], slot, "拖动调整单页顺序".into())
+        self.move_originals_to_slot(&[original], slot, tr("拖动调整单页顺序").into())
     }
 
     fn move_originals_to_slot(
@@ -258,14 +260,14 @@ impl PagePlan {
         label: String,
     ) -> std::result::Result<bool, String> {
         if slot > self.state.order.len() {
-            return Err("落点超出了页面范围".into());
+            return Err(tr("落点超出了页面范围").into());
         }
         let moving_set: BTreeSet<usize> = moving.iter().copied().collect();
         if moving_set.len() != moving.len() {
-            return Err("移动列表中包含重复页".into());
+            return Err(tr("移动列表中包含重复页").into());
         }
         if moving_set.is_empty() || moving.iter().any(|p| !self.state.order.contains(p)) {
-            return Err("要移动的页面已不在当前页序中".into());
+            return Err(tr("要移动的页面已不在当前页序中").into());
         }
         let moving_in_order: Vec<usize> = self
             .state
@@ -296,7 +298,7 @@ impl PagePlan {
         let original: Vec<usize> = (0..self.total).collect();
         let mut changed = false;
         if self.state.order != original {
-            changed = self.apply(original, BTreeSet::new(), "还原到原始页序".into());
+            changed = self.apply(original, BTreeSet::new(), tr("还原到原始页序").into());
         } else if !self.state.selected.is_empty() {
             self.clear_selection();
         }
@@ -335,23 +337,23 @@ fn parse_endpoint(ep: &str, total: usize, allow_empty_as_total: bool) -> std::re
         if allow_empty_as_total {
             return Ok(total);
         }
-        return Err("页码范围缺少起始页".into());
+        return Err(tr("页码范围缺少起始页").into());
     }
     if let Some(rest) = ep.strip_prefix('-') {
         if rest.is_empty() {
-            return Err("页码不完整：单独的 '-' 不代表任何页".into());
+            return Err(tr("页码不完整：单独的 '-' 不代表任何页").into());
         }
         let n: usize = rest
             .parse()
-            .map_err(|_| format!("页码不合法: {ep}"))?;
+            .map_err(|_| tf!("页码不合法: {}", ep))?;
         if n == 0 || n > total {
-            return Err(format!("倒数第 {n} 页超出范围（共 {total} 页）"));
+            return Err(tf!("倒数第 {} 页超出范围（共 {} 页）", n, total));
         }
         return Ok(total - n + 1);
     }
-    let p: usize = ep.parse().map_err(|_| format!("页码不合法: {ep}"))?;
+    let p: usize = ep.parse().map_err(|_| tf!("页码不合法: {}", ep))?;
     if p == 0 || p > total {
-        return Err(format!("第 {p} 页超出范围（共 {total} 页）"));
+        return Err(tf!("第 {} 页超出范围（共 {} 页）", p, total));
     }
     Ok(p)
 }
@@ -359,10 +361,10 @@ fn parse_endpoint(ep: &str, total: usize, allow_empty_as_total: bool) -> std::re
 /// 把 "1-3, 5, 8-, -1, -2--1" 解析成当前顺序的 0-based 位置（去重、升序）。
 pub fn parse_page_range(expr: &str, total: usize) -> std::result::Result<Vec<usize>, String> {
     if total == 0 {
-        return Err("当前没有页面".into());
+        return Err(tr("当前没有页面").into());
     }
     if expr.trim().is_empty() {
-        return Err("请输入页码范围，例如 1-3,5,8-".into());
+        return Err(tr("请输入页码范围，例如 1-3,5,8-").into());
     }
     let mut set = BTreeSet::new();
     for part in expr.split([',', '，']) {
@@ -383,7 +385,7 @@ pub fn parse_page_range(expr: &str, total: usize) -> std::result::Result<Vec<usi
                 let start = parse_endpoint(a, total, false)?;
                 let end = parse_endpoint(b, total, true)?;
                 if start > end {
-                    return Err(format!("区间起点 {start} 大于终点 {end}"));
+                    return Err(tf!("区间起点 {} 大于终点 {}", start, end));
                 }
                 for p in start..=end {
                     set.insert(p - 1);
@@ -396,7 +398,7 @@ pub fn parse_page_range(expr: &str, total: usize) -> std::result::Result<Vec<usi
         }
     }
     if set.is_empty() {
-        return Err("没有解析出任何页码".into());
+        return Err(tr("没有解析出任何页码").into());
     }
     Ok(set.into_iter().collect())
 }
@@ -404,17 +406,17 @@ pub fn parse_page_range(expr: &str, total: usize) -> std::result::Result<Vec<usi
 /// 按页面计划（原始页序号，0-based）生成新 PDF；同目录临时文件验证页数后才替换目标。
 pub fn save_order(input: &Path, order: &[usize], out: &Path) -> Result<usize> {
     if order.is_empty() {
-        bail!("页面计划为空，至少保留 1 页");
+        bail!("{}", tr("页面计划为空，至少保留 1 页"));
     }
     let mut doc = crate::pdfops::load(input)?;
     let total = doc.get_pages().len();
     let mut seen = BTreeSet::new();
     for &o in order {
         if o >= total {
-            bail!("页面计划引用了不存在的原第 {} 页（共 {total} 页）", o + 1);
+            bail!("{}", tf!("页面计划引用了不存在的原第 {} 页（共 {} 页）", o + 1, total));
         }
         if !seen.insert(o) {
-            bail!("页面计划包含重复页：原第 {} 页", o + 1);
+            bail!("{}", tf!("页面计划包含重复页：原第 {} 页", o + 1));
         }
     }
     let pages: Vec<u32> = order.iter().map(|&o| (o + 1) as u32).collect();
@@ -428,16 +430,16 @@ pub fn save_order(input: &Path, order: &[usize], out: &Path) -> Result<usize> {
         doc.save(tmp).map(|_| ()).map_err(anyhow::Error::from)?;
         let len = std::fs::metadata(tmp)?.len();
         if len == 0 {
-            bail!("输出文件为空: {}", tmp.display());
+            bail!("{}", tf!("输出文件为空: {}", tmp.display()));
         }
         let check = crate::pdfops::load(tmp)?;
         let n = check.get_pages().len();
         if n != expected {
-            bail!("输出页数 {n} 与计划页数 {expected} 不一致");
+            bail!("{}", tf!("输出页数 {} 与计划页数 {} 不一致", n, expected));
         }
         Ok(())
     })
-    .with_context(|| format!("写入 {} 失败", out.display()))?;
+    .with_context(|| tf!("写入 {} 失败", out.display()))?;
     Ok(expected)
 }
 
@@ -453,6 +455,7 @@ mod tests {
 
     #[test]
     fn range_parser_supports_ranges_negatives_and_chinese_comma() {
+        let _ = crate::i18n::set_lang(crate::i18n::Lang::ZhHans);
         assert_eq!(parse_page_range("1-3, 5, 8-", 8).unwrap(), vec![0, 1, 2, 4, 7]);
         assert_eq!(parse_page_range("8-", 10).unwrap(), vec![7, 8, 9]);
         assert_eq!(parse_page_range("-1", 5).unwrap(), vec![4]);
@@ -499,6 +502,7 @@ mod tests {
 
     #[test]
     fn cannot_delete_all_pages_and_reset_restores_identity() {
+        let _ = crate::i18n::set_lang(crate::i18n::Lang::ZhHans);
         let mut p = PagePlan::new(2);
         p.select_all();
         assert!(p.delete_selected().unwrap_err().contains("至少保留 1 页"));

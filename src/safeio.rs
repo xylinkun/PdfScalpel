@@ -3,6 +3,7 @@
 //! 普通编辑允许显式用 `-o` 指向输入文件（原地修改），先写同目录临时文件再替换，
 //! 中途失败不会留下半个 PDF；删除/替换内容等破坏性操作则只允许写新路径。
 
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -85,10 +86,7 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
 /// 破坏性操作/格式转换前的硬护栏：输出绝不能是输入文件。
 pub fn refuse_overwrite(out: &Path, input: &Path, action: &str) -> Result<()> {
     if same_file(out, input) {
-        bail!(
-            "拒绝覆盖{action}：输出与输入是同一文件（{}）。这是破坏性操作，请换一个输出路径",
-            input.display()
-        );
+        bail!("{}", tf!("拒绝覆盖{}：输出与输入是同一文件（{}）。这是破坏性操作，请换一个输出路径", action, input.display()));
     }
     Ok(())
 }
@@ -103,11 +101,11 @@ where
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(parent)
-        .with_context(|| format!("创建目录 {} 失败", parent.display()))?;
+        .with_context(|| tf!("创建目录 {} 失败", parent.display()))?;
     let name = out
         .file_name()
         .map(|s| s.to_string_lossy().to_string())
-        .ok_or_else(|| anyhow::anyhow!("输出路径缺少文件名: {}", out.display()))?;
+        .ok_or_else(|| anyhow::anyhow!("{}", tf!("输出路径缺少文件名: {}", out.display())))?;
     let n = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let tmp = parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), n));
     if let Err(e) = write(&tmp) {
@@ -116,7 +114,7 @@ where
     }
     if let Err(e) = std::fs::rename(&tmp, out) {
         let _ = std::fs::remove_file(&tmp);
-        return Err(e).with_context(|| format!("替换 {} 失败", out.display()));
+        return Err(e).with_context(|| tf!("替换 {} 失败", out.display()));
     }
     Ok(())
 }
@@ -127,6 +125,6 @@ pub fn save_pdf(doc: &mut lopdf::Document, out: &Path) -> Result<()> {
         doc.save(tmp)
             .map(|_| ())
             .map_err(anyhow::Error::from)
-            .with_context(|| format!("写入 {} 失败", out.display()))
+            .with_context(|| tf!("写入 {} 失败", out.display()))
     })
 }

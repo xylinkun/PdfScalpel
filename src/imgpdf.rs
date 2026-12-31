@@ -1,4 +1,6 @@
 //! 图片转 PDF：JPEG 直接嵌入 DCT 码流（不重新压缩），其他格式解码后压入。
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use lopdf::{Dictionary, Document, Object, Stream};
 use std::path::{Path, PathBuf};
@@ -69,7 +71,7 @@ fn jpeg_stream(bytes: &[u8], w: u32, h: u32, nc: u8) -> Stream {
 }
 
 fn raster_stream(bytes: &[u8]) -> Result<(Stream, u32, u32)> {
-    let img = image::load_from_memory(bytes).context("图片解码失败")?;
+    let img = image::load_from_memory(bytes).context(tr("图片解码失败"))?;
     let (w, h) = (img.width(), img.height());
     let rgb: Vec<u8> = match img {
         image::DynamicImage::ImageRgba8(buf) => {
@@ -104,13 +106,13 @@ pub fn images_to_pdf(
     margin_mm: f32,
 ) -> Result<usize> {
     if !dpi.is_finite() || dpi <= 0.0 {
-        bail!("DPI 必须大于 0");
+        bail!("{}", tr("DPI 必须大于 0"));
     }
     if !margin_mm.is_finite() || margin_mm < 0.0 {
-        bail!("边距不能为负数");
+        bail!("{}", tr("边距不能为负数"));
     }
     for path in inputs {
-        crate::safeio::refuse_overwrite(out, path, "输入图片（输出是生成的 PDF）")?;
+        crate::safeio::refuse_overwrite(out, path, tr("输入图片（输出是生成的 PDF）"))?;
     }
     let mut doc = Document::with_version("1.7");
     let pages_id = doc.new_object_id();
@@ -118,7 +120,7 @@ pub fn images_to_pdf(
     let m = margin_mm * MM_TO_PT;
 
     for path in inputs {
-        let bytes = std::fs::read(path).with_context(|| format!("读取 {} 失败", path.display()))?;
+        let bytes = std::fs::read(path).with_context(|| tf!("读取 {} 失败", path.display()))?;
         let (stream, px_w, px_h) = match jpeg_info(&bytes) {
             Some((w, h, nc)) => (jpeg_stream(&bytes, w, h, nc), w as f32, h as f32),
             None => {
@@ -134,7 +136,7 @@ pub fn images_to_pdf(
             "a3" => A3,
             "a5" => A5,
             "letter" => LETTER,
-            other => bail!("不认识的纸张: {other}"),
+            other => bail!("{}", tf!("不认识的纸张: {}", other)),
         };
         let avail_w = (pw - 2.0 * m).max(10.0);
         let avail_h = (ph - 2.0 * m).max(10.0);
@@ -173,7 +175,7 @@ pub fn images_to_pdf(
     }
 
     if kids.is_empty() {
-        bail!("没有可转换的图片");
+        bail!("{}", tr("没有可转换的图片"));
     }
     let count = kids.len() as i64;
     let mut pages = Dictionary::new();

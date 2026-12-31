@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 03 (keys 132..175)
+度	deg	度	度	degrés	Grad	°
+旋转	Rotate	旋轉	回転	Pivoter	Drehen	Повернуть
+批量拆分	Batch split	批次拆分	一括分割	Fractionnement par lot	Stapelweise aufteilen	Пакетное разделение
+每份页数	Pages per part	每份頁數	1 ファイルのページ数	Pages par partie	Seiten je Teil	Страниц в части
+或区间	or ranges	或區間	または範囲	ou plages	oder Bereiche	или диапазоны
+拆分	Split	拆分	分割	Fractionner	Aufteilen	Разделить
+合并（按左侧列表顺序）	Merge (in left-list order)	合併（依左側清單順序）	結合（左のリスト順）	Fusionner (dans l'ordre de la liste)	Zusammenführen (in Reihenfolge der linken Liste)	Объединить (в порядке списка слева)
+合并全部文件	Merge all files	合併全部檔案	すべてのファイルを結合	Fusionner tous les fichiers	Alle Dateien zusammenführen	Объединить все файлы
+图片转 PDF	Images to PDF	圖片轉 PDF	画像から PDF	Images → PDF	Bilder → PDF	Изображения в PDF
+把图片或图片目录合成 PDF，或无损导出 PDF 内嵌图像。	Combine images or an image folder into a PDF, or losslessly export embedded images.	把圖片或圖片目錄合成 PDF，或無損匯出 PDF 內嵌影像。	画像または画像フォルダーを PDF に結合したり、PDF 内の埋め込み画像を可逆的に書き出したりします。	Combinez des images ou un dossier d'images en PDF, ou exportez sans perte les images intégrées.	Fügen Sie Bilder oder einen Bilderordner zu einer PDF zusammen oder exportieren Sie eingebettete Bilder verlustfrei.	Соберите изображения или папку в PDF либо без потерь извлеките встроенные изображения.
+把图片或图片目录加到左侧。	Add images or an image folder on the left.	把圖片或圖片目錄加到左側。	左側で画像または画像フォルダーを追加してください。	Ajoutez des images ou un dossier d'images à gauche.	Fügen Sie links Bilder oder einen Bilderordner hinzu.	Добавьте изображения или папку с ними слева.
+生成 PDF	Create PDF	產生 PDF	PDF を作成	Créer le PDF	PDF erstellen	Создать PDF
+边距 mm	Margin mm	邊距 mm	余白 mm	Marge mm	Rand mm	Поля мм
+生成	Create	產生	作成	Créer	Erstellen	Создать
+导出内嵌图像（无损）	Export embedded images (lossless)	匯出內嵌影像（無損）	埋め込み画像を書き出す（可逆）	Exporter les images intégrées (sans perte)	Eingebettete Bilder exportieren (verlustfrei)	Извлечь встроенные изображения (без потерь)
+页范围	Page range	頁面範圍	ページ範囲	Plage de pages	Seitenbereich	Диапазон страниц
+最小像素	Minimum pixels	最小像素	最小ピクセル	Pixels minimaux	Mindestpixel	Минимум пикселей
+导出	Export	匯出	書き出し	Exporter	Exportieren	Извлечь
+JPEG/JP2 走原码流直写；ASCII85/ASCIIHex/Flate 链解开后重建 PNG；ICC、调色板、传真编码会明确跳过并说明原因。	JPEG/JP2 are copied directly as raw streams; ASCII85/ASCIIHex/Flate chains are decoded and rebuilt as PNG; ICC, palettes and fax encodings are explicitly skipped with a reason.	JPEG/JP2 走原碼流直寫；ASCII85/ASCIIHex/Flate 鏈解開後重建 PNG；ICC、調色盤、傳真編碼會明確跳過並說明原因。	JPEG/JP2 は元のストリームをそのまま書き出します。ASCII85/ASCIIHex/Flate の連鎖は展開して PNG として再構築します。ICC、パレット、ファクス符号化は理由を明示してスキップします。	JPEG/JP2 sont copiés directement ; les chaînes ASCII85/ASCIIHex/Flate sont décodées et reconstruites en PNG ; ICC, palettes et encodages fax sont ignorés avec le motif.	JPEG/JP2 werden direkt als Rohstrom kopiert; ASCII85/ASCIIHex/Flate-Ketten werden dekodiert und als PNG neu aufgebaut; ICC, Palette und Faxkodierung werden mit Begründung übersprungen.	JPEG/JP2 копируются напрямую; цепочки ASCII85/ASCIIHex/Flate распаковываются и пересобираются в PNG; ICC, палитры и факс-кодирование пропускаются с указанием причины.
+属性 / 解密	Properties / Decrypt	屬性 / 解密	プロパティ / 復号	Propriétés / Déchiffrer	Eigenschaften / Entschlüsseln	Свойства / Расшифровка
+批量导出或导入文档属性，或输入口令解密另存。	Batch export or import document properties, or enter a password to decrypt to a new file.	批次匯出或匯入文件屬性，或輸入密碼解密另存。	文書プロパティの一括書き出し・読み込み、またはパスワードを入力して復号し別名保存します。	Exportez ou importez les propriétés par lot, ou saisissez un mot de passe pour déchiffrer vers un nouveau fichier.	Dokumenteigenschaften stapelweise exportieren/importieren oder mit Passwort entschlüsseln und neu speichern.	Пакетный экспорт/импорт свойств документа или расшифровка в новый файл по паролю.
+文件属性	File properties	檔案屬性	ファイルのプロパティ	Propriétés du fichier	Dateieigenschaften	Свойства файла
+导出 TSV	Export TSV	匯出 TSV	TSV を書き出す	Exporter le TSV	TSV exportieren	Экспорт TSV
+导入	Import	匯入	読み込み	Importer	Importieren	Импорт
+meta.tsv 路径	meta.tsv path	meta.tsv 路徑	meta.tsv のパス	Chemin de meta.tsv	Pfad zu meta.tsv	Путь к meta.tsv
+应用	Apply	套用	適用	Appliquer	Anwenden	Применить
+解密	Decrypt	解密	復号	Déchiffrer	Entschlüsseln	Расшифровать
+口令	Password	密碼	パスワード	Mot de passe	Passwort	Пароль
+解密并另存	Decrypt and save as	解密並另存	復号して別名保存	Déchiffrer et enregistrer sous	Entschlüsseln und speichern unter	Расшифровать и сохранить как
+该图片候选缺少对象号	This image candidate has no object number	此圖片候選缺少物件編號	この画像候補にはオブジェクト番号がありません	Ce candidat image n'a pas de numéro d'objet	Dieser Bildkandidat hat keine Objektnummer	У этого кандидата-изображения нет номера объекта
+按角色筛选	Filter by role	依角色篩選	役割で絞り込み	Filtrer par rôle	Nach Rolle filtern	Фильтр по роли
+全选（清除本列筛选）	Select all (clear this column's filter)	全選（清除本欄篩選）	すべて選択（この列の絞り込みを解除）	Tout sélectionner (effacer le filtre de cette colonne)	Alle auswählen (Spaltenfilter zurücksetzen)	Выбрать все (сбросить фильтр столбца)
+按类型筛选	Filter by type	依類型篩選	種類で絞り込み	Filtrer par type	Nach Typ filtern	Фильтр по типу
+按内容 / 缩略图筛选	Filter by content / thumbnail	依內容 / 縮圖篩選	内容 / サムネイルで絞り込み	Filtrer par contenu / vignette	Nach Inhalt / Vorschaubild filtern	Фильтр по содержимому / миниатюре
+重置本列	Reset this column	重設本欄	この列をリセット	Réinitialiser cette colonne	Diese Spalte zurücksetzen	Сбросить этот столбец
+文字内容	Text content	文字內容	テキスト内容	Contenu texte	Textinhalt	Текстовое содержимое
+图片缩略图	Image thumbnail	圖片縮圖	画像サムネイル	Vignette d'image	Bildvorschau	Миниатюра изображения
+无文本（表单/矢量）	No text (form/vector)	無文字（表單/向量）	テキストなし（フォーム/ベクター）	Sans texte (formulaire/vecteur)	Kein Text (Formular/Vektor)	Без текста (форма/вектор)
+文字包含（不区分大小写）	Text contains (case-insensitive)	文字包含（不區分大小寫）	テキストを含む（大文字小文字を区別しない）	Le texte contient (insensible à la casse)	Text enthält (Groß-/Kleinschreibung ignoriert)	Текст содержит (без учёта регистра)
+例如 DRAFT / 内部	e.g. DRAFT / internal	例如 DRAFT / 內部	例：DRAFT / 社外秘	p. ex. DRAFT / interne	z. B. DRAFT / intern	напр. DRAFT / внутренний
+图片与表单候选没有文本，填了关键词就不会命中。	Image and form candidates have no text, so keyword filters will not match them.	圖片與表單候選沒有文字，填了關鍵字就不會命中。	画像とフォームの候補にはテキストがないため、キーワードを入力しても一致しません。	Les candidats image et formulaire n'ont pas de texte ; un mot-clé ne les sélectionnera pas.	Bild- und Formkandidaten haben keinen Text und werden durch Stichwörter nicht gefunden.	У кандидатов-изображений и форм нет текста, поэтому фильтр по ключевым словам их не найдёт.
+识别与去除水印	Detect and remove watermarks	偵測與移除浮水印	透かしの検出と削除	Détecter et supprimer les filigranes	Wasserzeichen erkennen und entfernen	Поиск и удаление водяных знаков
+识别文字、图片、表单与矢量水印候选；默认全部不勾选，删除前可先预览。	Detect text, image, form and vector watermark candidates; all are unchecked by default, and you can preview before deleting.	偵測文字、圖片、表單與向量浮水印候選；預設全部不勾選，刪除前可先預覽。	テキスト、画像、フォーム、ベクターの透かし候補を検出します。既定ではすべて未選択で、削除前にプレビューできます。	Détecte les candidats filigrane texte, image, formulaire et vecteur ; tous décochés par défaut, aperçu possible avant suppression.	Erkennt Text-, Bild-, Formular- und Vektor-Wasserzeichen; standardmäßig alle unmarkiert, vor dem Löschen Vorschau möglich.	Находит кандидатов-водяные знаки (текст, изображения, формы, вектор); по умолчанию все сняты, перед удалением можно посмотреть предпросмотр.
+识别候选	Detect candidates	偵測候選	候補を検出	Détecter les candidats	Kandidaten erkennen	Найти кандидатов

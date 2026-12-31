@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 05 (keys 220..263)
+查看页面绘制指令，并用正则表达式批量替换；结果写入新文件。	View page drawing instructions and batch-replace them with regex; the result is written to a new file.	檢視頁面繪製指令，並以正規表示式批次替換；結果寫入新檔案。	ページの描画命令を表示し、正規表現で一括置換します。結果は新しいファイルに書き込まれます。	Affichez les instructions de dessin et remplacez-les par lot avec une regex ; le résultat est écrit dans un nouveau fichier.	Zeigt Zeichenbefehle der Seiten und ersetzt sie stapelweise per Regex; das Ergebnis wird in eine neue Datei geschrieben.	Просмотр инструкций отрисовки и пакетная замена по регулярному выражению; результат записывается в новый файл.
+这是全工具风险最高的操作：直接改写绘制指令。先「预览命中」再「执行替换」，输出文件不得等于输入。	This is the riskiest operation in the tool: it rewrites drawing instructions directly. Preview matches first, then execute; the output file must differ from the input.	這是全工具風險最高的操作：直接改寫繪製指令。先「預覽命中」再「執行替換」，輸出檔不得等於輸入檔。	このツールで最もリスクの高い操作です。描画命令を直接書き換えます。先に「一致をプレビュー」、次に「置換を実行」し、出力ファイルは入力と別にしてください。	C'est l'opération la plus risquée : elle réécrit directement les instructions de dessin. Aperçu des correspondances d'abord, puis Exécuter ; le fichier de sortie doit être différent de l'entrée.	Die riskanteste Operation: Sie schreibt Zeichenbefehle direkt um. Zuerst Treffer in der Vorschau anzeigen, dann Ersetzung ausführen; die Ausgabedatei muss sich von der Eingabe unterscheiden.	Самая рискованная операция: прямая перезапись команд отрисовки. Сначала «Предпросмотр совпадений», затем «Выполнить замену»; выходной файл должен отличаться от входного.
+替换参数	Replacement parameters	替換參數	置換パラメーター	Paramètres de remplacement	Ersetzungsparameter	Параметры замены
+1- 或 3-8	1- or 3-8	1- 或 3-8	1- または 3-8	1- ou 3-8	1- oder 3-8	1- или 3-8
+断言命中数	Expected match count	預期命中數	想定一致数	Nombre de correspondances attendu	Erwartete Trefferzahl	Ожидаемое число совпадений
+如 120	e.g. 120	如 120	例：120	p. ex. 120	z. B. 120	напр. 120
+留空=不断言；填了就必须等于实际命中，否则中止	Empty = no assertion; if filled, must equal actual matches or the operation aborts	留空 = 不檢查；填了就必須等於實際命中，否則中止	空欄 = 検証なし。入力した場合は実際の一致数と一致しなければ中止します	Vide = aucune vérification ; si renseigné, doit égaler les correspondances réelles ou l'opération s'arrête	Leer = keine Prüfung; wenn ausgefüllt, muss die Zahl den tatsächlichen Treffern entsprechen, sonst bricht der Vorgang ab	Пусто = без проверки; если указано, должно совпадать с числом реальных совпадений, иначе операция прерывается
+正则	Regex	正規表示式	正規表現	Regex	Regex	Регулярное выражение
+替换为	Replace with	替換為	置換文字	Remplacer par	Ersetzen durch	Заменить на
+输出到	Output to	輸出到	出力先	Sortie vers	Ausgabe nach	Сохранить в
+展开 $1	Expand $1	展開 $1	$1 を展開	Développer $1	$1 expandieren	Раскрывать $1
+渲染前后对比	Compare before/after rendering	渲染前後對比	描画前後の比較	Comparer le rendu avant/après	Rendering vorher/nachher vergleichen	Сравнить рендеринг до/после
+查看内容流	View content stream	檢視內容流	コンテンツストリームを表示	Voir le flux de contenu	Inhaltsstream anzeigen	Показать поток содержимого
+预览命中	Preview matches	預覽命中	一致をプレビュー	Aperçu des correspondances	Treffer in Vorschau anzeigen	Предпросмотр совпадений
+执行替换	Execute replacement	執行替換	置換を実行	Exécuter le remplacement	Ersetzung ausführen	Выполнить замену
+请先填「输出到」，本工具不会就地修改原文件	Fill in “Output to” first; this tool never modifies the original in place	請先填「輸出到」，本工具不會就地修改原檔	先に「出力先」を入力してください。このツールは元ファイルを直接変更しません	Renseignez d'abord « Sortie vers » ; cet outil ne modifie jamais l'original en place	Bitte zuerst „Ausgabe nach“ ausfüllen; dieses Werkzeug ändert das Original nie direkt	Сначала укажите «Сохранить в»; этот инструмент никогда не изменяет исходный файл на месте
+书签（大纲）	Bookmarks (outline)	書籤（大綱）	しおり（アウトライン）	Signets (plan)	Lesezeichen (Gliederung)	Закладки (оглавление)
+编辑 PDF 大纲的层级、标题、目标页与折叠状态；结果另存为新文件。	Edit the PDF outline's levels, titles, target pages and collapse state; the result is saved as a new file.	編輯 PDF 大綱的層級、標題、目標頁與摺疊狀態；結果另存為新檔案。	PDF アウトラインの階層・タイトル・移動先ページ・折りたたみ状態を編集します。結果は新しいファイルとして保存されます。	Modifiez les niveaux, titres, pages cibles et l'état replié du plan PDF ; le résultat est enregistré dans un nouveau fichier.	Bearbeiten Sie Ebene, Titel, Zielseiten und Faltzustand der PDF-Gliederung; das Ergebnis wird als neue Datei gespeichert.	Редактируйте уровни, заголовки, целевые страницы и свёрнутость оглавления PDF; результат сохраняется в новый файл.
+书签文件	Bookmark file	書籤檔案	しおりファイル	Fichier de signets	Lesezeichendatei	Файл закладок
+载入书签	Load bookmarks	載入書籤	しおりを読み込む	Charger les signets	Lesezeichen laden	Загрузить закладки
+未载入	Not loaded	未載入	未読み込み	Non chargé	Nicht geladen	Не загружено
+书签列表	Bookmark list	書籤列表	しおり一覧	Liste des signets	Lesezeichenliste	Список закладок
+加同级	Add sibling	加同級	同じ階層に追加	Ajouter au même niveau	Gleichrangig hinzufügen	Добавить на тот же уровень
+新书签	New bookmark	新書籤	新しいしおり	Nouveau signet	Neues Lesezeichen	Новая закладка
+加子项	Add child	加子項	子項目を追加	Ajouter un enfant	Untergeordnet hinzufügen	Добавить подпункт
+子项	Child item	子項	子項目	Élément enfant	Unterpunkt	Подпункт
+上移	Move up	上移	上へ移動	Monter	Nach oben	Вверх
+下移	Move down	下移	下へ移動	Descendre	Nach unten	Вниз
+校验	Validate	校驗	検証	Valider	Prüfen	Проверить
+校验通过：层级与页码都没有问题\n	Validation passed: levels and page numbers are all valid\n	校驗通過：層級與頁碼都沒有問題\n	検証に成功しました：階層とページ番号に問題はありません\n	Validation réussie : niveaux et numéros de page corrects\n	Prüfung bestanden: Ebenen und Seitenzahlen sind in Ordnung\n	Проверка пройдена: уровни и номера страниц корректны\n
+页	page	頁	ページ	page	Seite	стр.
+折叠	Collapse	摺疊	折りたたむ	Replier	Einklappen	Свернуть
+删	Del	刪	削除	Suppr.	Löschen	Удал.
+点「载入书签」读取当前文件，或用「加同级」从零开始建。	Click Load bookmarks to read the current file, or Add sibling to start from scratch.	點「載入書籤」讀取目前檔案，或用「加同級」從零開始建。	「しおりを読み込む」で現在のファイルを読み込むか、「同じ階層に追加」で最初から作成してください。	Cliquez sur Charger les signets pour lire le fichier, ou sur Ajouter au même niveau pour partir de zéro.	Klicken Sie auf Lesezeichen laden, um die aktuelle Datei zu lesen, oder auf Gleichrangig hinzufügen, um neu zu beginnen.	Нажмите «Загрузить закладки», чтобы прочитать текущий файл, или «Добавить на тот же уровень», чтобы начать с нуля.
+输出	Output	輸出	出力	Sortie	Ausgabe	Вывод
+另存为新 PDF	Save as new PDF	另存為新 PDF	新しい PDF として保存	Enregistrer en nouveau PDF	Als neue PDF speichern	Сохранить как новый PDF
+应用并另存	Apply and save as	套用並另存	適用して別名保存	Appliquer et enregistrer sous	Anwenden und speichern unter	Применить и сохранить как
+请先填「另存为新 PDF」的输出路径	Enter the output path under “Save as new PDF” first	請先填「另存為新 PDF」的輸出路徑	先に「新しい PDF として保存」の出力パスを入力してください	Renseignez d'abord le chemin de sortie dans « Enregistrer en nouveau PDF »	Bitte zuerst den Ausgabepfad unter „Als neue PDF speichern“ ausfüllen	Сначала укажите путь в поле «Сохранить как новый PDF»
+内置窗口图标解码失败	Failed to decode built-in window icon	內建視窗圖示解碼失敗	組み込みのウィンドウアイコンのデコードに失敗しました	Échec du décodage de l'icône de fenêtre intégrée	Dekodieren des integrierten Fenstersymbols fehlgeschlagen	Не удалось декодировать встроенный значок окна
+警告: 未找到中文字体	Warning: no CJK font found	警告：未找到中日韓字型	警告：CJK フォントが見つかりません	Avertissement : aucune police CJK trouvée	Warnung: Keine CJK-Schrift gefunden	Предупреждение: шрифт CJK не найден
+警告: 系统里没找到中文字体，界面中文可能显示为方块	Warning: no CJK font found on the system; CJK text may appear as boxes	警告：系統中找不到中日韓字型，部分文字可能顯示為方框	警告：システムに CJK フォントがないため、一部の文字が四角で表示される場合があります	Avertissement : aucune police CJK sur le système ; certains caractères peuvent s'afficher en carrés	Warnung: Keine CJK-Schrift im System gefunden; Zeichen können als Kästchen erscheinen	Предупреждение: в системе не найден шрифт CJK; символы могут отображаться квадратами
+未找到中文字体（仅影响显示，不影响逻辑）	No CJK font found (display only; logic is unaffected)	未找到中日韓字型（僅影響顯示，不影響邏輯）	CJK フォントが見つかりません（表示のみに影響し、処理には影響しません）	Aucune police CJK trouvée (affichage uniquement, logique inchangée)	Keine CJK-Schrift gefunden (nur Anzeige betroffen, Logik nicht)	Шрифт CJK не найден (влияет только на отображение, не на логику)
+pdfium: 未找到（预览不可用）	pdfium: not found (preview unavailable)	pdfium：未找到（預覽不可用）	pdfium：見つかりません（プレビュー不可）	pdfium : introuvable (aperçu indisponible)	pdfium: nicht gefunden (Vorschau nicht verfügbar)	pdfium: не найден (предпросмотр недоступен)
+已覆盖原文件并重置为新基线（{} 页）	Overwrote the original and reset to a new baseline ({} pages)	已覆蓋原檔並重設為新基準（{} 頁）	元ファイルを上書きし、新しい基準にリセットしました（{} ページ）	Original écrasé et réinitialisé sur une nouvelle base ({} pages)	Original überschrieben und auf neue Basis zurückgesetzt ({} Seiten)	Оригинал перезаписан, новая база: {} стр.

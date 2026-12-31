@@ -4,6 +4,7 @@
 //! 模块清单只有一份，不会再出现"某个入口忘记声明模块"或两边行为漂移。
 
 pub mod bookmarks;
+pub mod i18n;
 pub mod images_export;
 pub mod imgpdf;
 pub mod jobs;

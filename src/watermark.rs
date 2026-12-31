@@ -7,6 +7,8 @@
 //!
 //! 这正好对应用户描述的特征：相同图片或文字、出现在相同或相似的位置。
 
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Result};
 use lopdf::content::{Content, Operation};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream};
@@ -29,11 +31,11 @@ pub enum BlockKind {
 impl BlockKind {
     pub fn label(&self) -> &'static str {
         match self {
-            BlockKind::Text => "文字",
-            BlockKind::Image => "图片",
-            BlockKind::Form => "表单对象",
-            BlockKind::Vector => "矢量图形",
-            BlockKind::Other => "其他",
+            BlockKind::Text => tr("文字"),
+            BlockKind::Image => tr("图片"),
+            BlockKind::Form => tr("表单对象"),
+            BlockKind::Vector => tr("矢量图形"),
+            BlockKind::Other => tr("其他"),
         }
     }
 }
@@ -434,7 +436,7 @@ fn page_blocks(doc: &Document, page_no: u32, page_id: ObjectId) -> Result<Vec<Bl
     let data = doc.get_page_content(page_id)?;
     let content = match Content::decode(&data) {
         Ok(c) => c,
-        Err(_) => bail!("第 {page_no} 页内容流无法解析（可能含内联图像）"),
+        Err(_) => bail!("{}", tf!("第 {} 页内容流无法解析（可能含内联图像）", page_no)),
     };
     let ops = &content.operations;
     let ctx = page_ctx(doc, page_id);
@@ -571,16 +573,16 @@ pub enum Role {
 impl Role {
     pub fn label(&self) -> &'static str {
         match self {
-            Role::Watermark => "水印",
-            Role::NeedsReview => "需确认",
-            Role::LogoLike => "疑似logo/页眉",
+            Role::Watermark => tr("水印"),
+            Role::NeedsReview => tr("需确认"),
+            Role::LogoLike => tr("疑似logo/页眉"),
         }
     }
     pub fn advice(&self) -> &'static str {
         match self {
-            Role::Watermark => "可删除",
-            Role::NeedsReview => "请人工确认",
-            Role::LogoLike => "建议保留",
+            Role::Watermark => tr("可删除"),
+            Role::NeedsReview => tr("请人工确认"),
+            Role::LogoLike => tr("建议保留"),
         }
     }
 }
@@ -655,56 +657,56 @@ pub fn detect(doc: &Document, min_pages: usize) -> Result<Vec<Candidate>> {
 
             if ratio >= 0.9 {
                 score += 40;
-                reasons.push(format!("跨页重复({}/{})", page_set.len(), total));
+                reasons.push(tf!("跨页重复({}/{})", page_set.len(), total));
             } else if ratio >= 0.6 {
                 score += 30;
-                reasons.push(format!("多数页重复({}/{})", page_set.len(), total));
+                reasons.push(tf!("多数页重复({}/{})", page_set.len(), total));
             } else {
                 score += 15;
-                reasons.push(format!("多页重复({}/{})", page_set.len(), total));
+                reasons.push(tf!("多页重复({}/{})", page_set.len(), total));
             }
             if missing_first {
                 score += 5;
-                reasons.push("首页没有（封面通常不加水印）".into());
+                reasons.push(tr("首页没有（封面通常不加水印）").into());
             }
             if sample.alpha < 95 {
                 score += 12;
-                reasons.push(format!("半透明({}%)", sample.alpha));
+                reasons.push(tf!("半透明({}%)", sample.alpha));
             }
             if sample.rot.abs() > 5.0 {
                 score += 10;
-                reasons.push(format!("旋转({:.0}°)", sample.rot));
+                reasons.push(tf!("旋转({}°)", format!("{:.0}", sample.rot)));
             }
             let centered = (0.35..=0.65).contains(&sample.pos.0)
                 && (0.35..=0.70).contains(&sample.pos.1);
             if centered {
                 score += 6;
-                reasons.push("位于页面中部".into());
+                reasons.push(tr("位于页面中部").into());
             }
             if sample.area >= 0.10 {
                 score += 8;
-                reasons.push(format!("覆盖面积大({:.0}%)", sample.area * 100.0));
+                reasons.push(tf!("覆盖面积大({}%)", format!("{:.0}", sample.area * 100.0)));
             } else if sample.area >= 0.05 {
                 score += 4;
-                reasons.push(format!("覆盖面积 {:.0}%", sample.area * 100.0));
+                reasons.push(tf!("覆盖面积 {}%", format!("{:.0}", sample.area * 100.0)));
             }
             let lower = sample.text.to_lowercase();
             let keyword = !sample.text.is_empty() && KEYWORDS.iter().any(|k| lower.contains(k));
             if keyword {
                 score += 10;
-                reasons.push("文字含常见水印词".into());
+                reasons.push(tr("文字含常见水印词").into());
             }
             if sample.font_size >= 24.0 {
                 score += 6;
-                reasons.push(format!("大字号({:.0})", sample.font_size));
+                reasons.push(tf!("大字号({})", format!("{:.0}", sample.font_size)));
             }
             if matches!(sample.kind, BlockKind::Image | BlockKind::Form) {
                 score += 10;
-                reasons.push("图片/表单对象".into());
+                reasons.push(tr("图片/表单对象").into());
             }
             if cluster.len() > page_set.len() {
                 score += 4;
-                reasons.push("同一页多次出现".into());
+                reasons.push(tr("同一页多次出现").into());
             }
 
             let edge = sample.pos.0 < 0.18
@@ -715,7 +717,7 @@ pub fn detect(doc: &Document, min_pages: usize) -> Result<Vec<Candidate>> {
             let logo_like = edge && small && sample.alpha >= 95 && sample.rot.abs() < 5.0;
             if logo_like {
                 score -= 12;
-                reasons.push("贴页边、尺寸小、不透明：更像 logo/页眉".into());
+                reasons.push(tr("贴页边、尺寸小、不透明：更像 logo/页眉").into());
             }
             let strong = sample.alpha < 95
                 || sample.rot.abs() > 5.0
@@ -755,7 +757,7 @@ pub fn detect(doc: &Document, min_pages: usize) -> Result<Vec<Candidate>> {
     }
 
     if !unparsed.is_empty() {
-        eprintln!("提示: 第 {:?} 页内容流解析失败，已跳过", unparsed);
+        eprintln!("{}", tf!("提示: 第 {} 页内容流解析失败，已跳过", format!("{:?}", unparsed)));
     }
     out.sort_by(|a, b| b.score.cmp(&a.score));
     for (i, c) in out.iter_mut().enumerate() {
@@ -907,13 +909,9 @@ pub fn remove(doc: &mut Document, opt: &RemoveOptions) -> Result<RemoveReport> {
         let review = cands.iter().filter(|c| c.role == Role::NeedsReview).count();
         let logo = cands.iter().filter(|c| c.role == Role::LogoLike).count();
         if review > 0 || logo > 0 {
-            bail!(
-                "没有可自动删除的项：{} 个「需确认」、{} 个「疑似 logo/页眉」被保护。\n用 --id <编号> 精确选择，或加 --include-review / --include-logo",
-                review,
-                logo
-            );
+            bail!("{}", tf!("没有可自动删除的项：{} 个「需确认」、{} 个「疑似 logo/页眉」被保护。\n用 --id <编号> 精确选择，或加 --include-review / --include-logo", review, logo));
         }
-        bail!("没有选中任何要删除的候选：请用 --id 指定编号，或用 --text 指定文字");
+        bail!("{}", tr("没有选中任何要删除的候选：请用 --id 指定编号，或用 --text 指定文字"));
     }
 
     let mut report = RemoveReport::default();

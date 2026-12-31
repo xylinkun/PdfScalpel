@@ -3,6 +3,8 @@
 //! 这里是整个工具的核心思路所在：尽量不去解码页面内容流，只在页面字典和
 //! 内容流前面插入变换矩阵，从而做到「改尺寸不掉内容」。
 
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Context, Result};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream};
 use std::collections::HashMap;
@@ -41,7 +43,7 @@ impl Rect {
 }
 
 pub fn load(path: &Path) -> Result<Document> {
-    Document::load(path).with_context(|| format!("打开 {} 失败", path.display()))
+    Document::load(path).with_context(|| tf!("打开 {} 失败", path.display()))
 }
 
 pub fn num_in(doc: &Document, o: &Object) -> Option<f32> {
@@ -181,7 +183,7 @@ pub fn set_page_order(doc: &mut Document, order: &[u32]) -> Result<()> {
         }
     }
     if ids.is_empty() {
-        bail!("页面选择结果为空");
+        bail!("{}", tr("页面选择结果为空"));
     }
 
     for pid in &ids {
@@ -213,30 +215,30 @@ pub fn parse_ranges(expr: &str, total: u32) -> Result<Vec<u32>> {
             let start: u32 = if a.is_empty() {
                 1
             } else {
-                a.parse().with_context(|| format!("页码不合法: {part}"))?
+                a.parse().with_context(|| tf!("页码不合法: {}", part))?
             };
             let end: u32 = if b.is_empty() {
                 total
             } else {
-                b.parse().with_context(|| format!("页码不合法: {part}"))?
+                b.parse().with_context(|| tf!("页码不合法: {}", part))?
             };
             if start == 0 || end == 0 || start > end {
-                bail!("页码区间不合法: {part}");
+                bail!("{}", tf!("页码区间不合法: {}", part));
             }
             for p in start..=end.min(total) {
                 out.push(p);
             }
         } else {
-            let p: u32 = part.parse().with_context(|| format!("页码不合法: {part}"))?;
+            let p: u32 = part.parse().with_context(|| tf!("页码不合法: {}", part))?;
             if p == 0 || p > total {
-                bail!("页码超出范围: {p}（共 {total} 页）");
+                bail!("{}", tf!("页码超出范围: {}（共 {} 页）", p, total));
             }
             out.push(p);
         }
     }
     out.dedup();
     if out.is_empty() {
-        bail!("没有解析出任何页码");
+        bail!("{}", tr("没有解析出任何页码"));
     }
     Ok(out)
 }
@@ -263,16 +265,16 @@ pub fn unify_size(
     target_h: Option<f32>,
 ) -> Result<usize> {
     if target_w.is_none() && target_h.is_none() {
-        bail!("至少需要给出目标宽度或高度");
+        bail!("{}", tr("至少需要给出目标宽度或高度"));
     }
     if let Some(w) = target_w {
         if !w.is_finite() || w <= 0.0 {
-            bail!("目标宽度必须大于 0");
+            bail!("{}", tr("目标宽度必须大于 0"));
         }
     }
     if let Some(h) = target_h {
         if !h.is_finite() || h <= 0.0 {
-            bail!("目标高度必须大于 0");
+            bail!("{}", tr("目标高度必须大于 0"));
         }
     }
     let pages: Vec<(u32, ObjectId)> = doc.get_pages().into_iter().collect();
@@ -397,7 +399,7 @@ pub fn crop_pages(
             y1,
         };
         if rect.width() <= 1.0 || rect.height() <= 1.0 {
-            bail!("裁剪后页面尺寸过小，请检查边距");
+            bail!("{}", tr("裁剪后页面尺寸过小，请检查边距"));
         }
         set_page_box(doc, id, "CropBox", rect)?;
         n += 1;
@@ -513,7 +515,7 @@ pub fn merge(inputs: &[PathBufAlias], out: &Path) -> Result<usize> {
     }
 
     if kids.is_empty() {
-        bail!("没有可合并的页面");
+        bail!("{}", tr("没有可合并的页面"));
     }
     let count = kids.len() as i64;
 

@@ -1,0 +1,45 @@
+# PdfScalpel translations pack 02 (keys 88..131)
+PDF 页面工作台	PDF Page Workbench	PDF 頁面工作台	PDF ページワークベンチ	Atelier des pages PDF	PDF-Seitenwerkbank	Мастерская страниц PDF
+可视化选择、排序、删除与提取页面；保存前不会修改原文件。	Visually select, reorder, delete and extract pages; the original is not modified until you save.	視覺化選取、排序、刪除與擷取頁面；儲存前不會修改原檔。	ページを視覚的に選択・並べ替え・削除・抽出できます。保存するまで元ファイルは変更されません。	Sélectionnez, réordonnez, supprimez et extrayez des pages visuellement ; l'original n'est pas modifié avant l'enregistrement.	Seiten visuell auswählen, sortieren, löschen und extrahieren; das Original wird erst beim Speichern geändert.	Наглядно выбирайте, меняйте порядок, удаляйте и извлекайте страницы; оригинал не изменяется до сохранения.
+还没有打开 PDF。	No PDF is open yet.	尚未開啟 PDF。	PDF がまだ開かれていません。	Aucun PDF n'est ouvert.	Es ist noch keine PDF geöffnet.	PDF ещё не открыт.
+也可以把多个 PDF 拖进窗口，每个文件会有独立的页面计划与撤销历史。	You can also drop several PDFs into the window; each file gets its own page plan and undo history.	也可以把多個 PDF 拖入視窗，每個檔案會有獨立的頁面計畫與復原歷史。	複数の PDF をウィンドウにドロップすることもできます。ファイルごとに独立したページ構成と取り消し履歴を持ちます。	Vous pouvez aussi glisser plusieurs PDF dans la fenêtre ; chaque fichier a son propre plan de pages et son historique d'annulation.	Sie können auch mehrere PDFs ins Fenster ziehen; jede Datei hat ihren eigenen Seitenplan und Verlauf.	Можно перетащить в окно несколько PDF; у каждого файла будет свой план страниц и история отмены.
+页面几何 / 合并工具…	Page geometry / merge tools…	頁面幾何 / 合併工具…	ページサイズ・結合ツール…	Géométrie / fusion des pages…	Seitengeometrie / Zusammenführen…	Геометрия страниц / объединение…
+当前文件无法作为页面计划打开，详见日志。	The current file cannot be opened as a page plan; see the log for details.	目前檔案無法作為頁面計畫開啟，詳見日誌。	現在のファイルはページ構成として開けません。詳細はログを確認してください。	Le fichier actuel ne peut pas être ouvert comme plan de pages ; voir le journal.	Die aktuelle Datei kann nicht als Seitenplan geöffnet werden; Details im Protokoll.	Текущий файл нельзя открыть как план страниц; подробности в журнале.
+页面几何 / 批量拆分 / 合并工具	Page geometry / split / merge tools	頁面幾何 / 批次拆分 / 合併工具	ページサイズ・一括分割・結合ツール	Géométrie / fractionnement / fusion	Seitengeometrie / Aufteilen / Zusammenführen	Геометрия / разделение / объединение
+PDF 阅读	PDF Reader	PDF 閱讀器	PDF ビューアー	Lecteur PDF	PDF-Reader	Читалка PDF
+单页 / 双页 / 书籍视图；缩放仅影响显示，不会修改文档。	Single / double / book view; zoom only affects display and does not modify the document.	單頁 / 雙頁 / 書籍檢視；縮放僅影響顯示，不會修改文件。	単ページ / 見開き / 書籍表示。ズームは表示のみに影響し、文書は変更されません。	Vues simple / double / livre ; le zoom n'affecte que l'affichage et ne modifie pas le document.	Einzel-/Doppel-/Buchansicht; Zoom betrifft nur die Anzeige und ändert das Dokument nicht.	Одностраничный / разворот / книжный вид; масштаб влияет только на отображение.
+也可以把 PDF 拖进窗口，或在左侧输入路径后点「添加」。	You can also drop a PDF into the window, or enter a path on the left and click Add.	也可以把 PDF 拖入視窗，或在左側輸入路徑後點「新增」。	PDF をウィンドウにドロップするか、左側にパスを入力して「追加」をクリックしてください。	Vous pouvez aussi glisser un PDF dans la fenêtre, ou saisir un chemin à gauche et cliquer sur Ajouter.	Sie können auch ein PDF ins Fenster ziehen oder links einen Pfad eingeben und auf Hinzufügen klicken.	Можно также перетащить PDF в окно или ввести путь слева и нажать «Добавить».
+PDF 阅读需要 pdfium 动态库。把 pdfium.dll 放到程序旁的 libs/ 目录、项目 libs/ 目录，	PDF viewing requires the pdfium library. Put pdfium.dll in the libs/ folder next to the program or the project libs/ folder,	PDF 閱讀需要 pdfium 動態函式庫。將 pdfium.dll 放到程式旁的 libs/ 目錄、專案 libs/ 目錄，	PDF ビューアーには pdfium ライブラリが必要です。pdfium.dll をプログラムの libs/ フォルダーまたはプロジェクトの libs/ フォルダーに置くか、	La lecture PDF nécessite la bibliothèque pdfium. Placez pdfium.dll dans le dossier libs/ près du programme ou du projet,	Für die PDF-Anzeige wird die pdfium-Bibliothek benötigt. Legen Sie pdfium.dll in den libs/-Ordner neben dem Programm oder im Projekt-libs/-Ordner ab,	Для просмотра PDF нужна библиотека pdfium. Поместите pdfium.dll в папку libs/ рядом с программой или в libs/ проекта,
+或设置环境变量 PDFIUM_LIBRARY_PATH 指向完整路径。其余功能不依赖它。	or set PDFIUM_LIBRARY_PATH to its full path. All other features work without it.	或設定環境變數 PDFIUM_LIBRARY_PATH 指向完整路徑。其餘功能不依賴它。	または環境変数 PDFIUM_LIBRARY_PATH にフルパスを設定してください。その他の機能は依存しません。	ou définissez PDFIUM_LIBRARY_PATH avec son chemin complet. Les autres fonctions n'en dépendent pas.	oder setzen Sie PDFIUM_LIBRARY_PATH auf den vollständigen Pfad. Alle anderen Funktionen benötigen sie nicht.	или задайте PDFIUM_LIBRARY_PATH с полным путём. Остальные функции работают без неё.
+重试加载 pdfium	Retry loading pdfium	重試載入 pdfium	pdfium の読み込みを再試行	Réessayer de charger pdfium	pdfium erneut laden	Повторить загрузку pdfium
+这个 PDF 没有页面。	This PDF has no pages.	這個 PDF 沒有頁面。	この PDF にはページがありません。	Ce PDF ne contient aucune page.	Diese PDF enthält keine Seiten.	В этом PDF нет страниц.
+◀ 上一页	◀ Previous	◀ 上一頁	◀ 前へ	◀ Précédente	◀ Zurück	◀ Назад
+下一页 ▶	Next ▶	下一頁 ▶	次へ ▶	Suivante ▶	Weiter ▶	Вперёд ▶
+视图	View	檢視	表示	Affichage	Ansicht	Вид
+单页	Single	單頁	単ページ	Simple	Einzeln	Одна
+双页	Double	雙頁	見開き	Double	Doppelt	Разворот
+书籍	Book	書籍	書籍	Livre	Buch	Книга
+缩放	Zoom	縮放	ズーム	Zoom	Zoom	Масштаб
+适应宽度	Fit width	符合寬度	幅に合わせる	Ajuster à la largeur	An Breite anpassen	По ширине
+单页 / 双页 / 书籍视图；缩放 100% = 适应可用宽度；Ctrl+滚轮缩放；左/右方向键翻页。	Single / double / book view; 100% = fit available width; Ctrl+wheel zooms; Left/Right arrows turn pages.	單頁 / 雙頁 / 書籍檢視；縮放 100% = 符合可用寬度；Ctrl+滾輪縮放；左/右方向鍵翻頁。	単ページ / 見開き / 書籍表示。ズーム 100% = 表示領域の幅に合わせる。Ctrl+ホイールでズーム、左右キーでページ移動。	Vues simple / double / livre ; 100 % = ajuster à la largeur disponible ; Ctrl+molette zoome ; flèches gauche/droite pour tourner.	Einzel-/Doppel-/Buchansicht; 100 % = verfügbare Breite; Strg+Mausrad zoomt; Pfeil links/rechts blättert.	Одна / разворот / книга; 100% = по ширине; Ctrl+колесо — масштаб; стрелки влево/вправо — перелистывание.
+快速了解当前 PDF 的基本信息、结构健康度与字体。	Quickly inspect the current PDF's basic info, structural health and fonts.	快速了解目前 PDF 的基本資訊、結構健康度與字型。	現在の PDF の基本情報、構造の健全性、フォントをすばやく確認します。	Inspectez rapidement les infos de base, l'état de la structure et les polices du PDF.	Schneller Überblick über Basisinfos, Strukturzustand und Schriften der aktuellen PDF.	Быстрый обзор основной информации, состояния структуры и шрифтов текущего PDF.
+文档检查	Document inspection	文件檢查	文書の検査	Inspection du document	Dokumentprüfung	Проверка документа
+基本信息	Basic info	基本資訊	基本情報	Infos de base	Basisinfo	Основные сведения
+结构自检	Structure check	結構自檢	構造チェック	Vérification de structure	Strukturprüfung	Проверка структуры
+字体清单	Font list	字型清單	フォント一覧	Liste des polices	Schriftenliste	Список шрифтов
+全部文件	All files	全部檔案	すべてのファイル	Tous les fichiers	Alle Dateien	Все файлы
+仅选中	Selected only	僅選取	選択項目のみ	Sélection seul	Nur ausgewählte	Только выбранные
+这是批量几何/拆分/合并工具；单文件的删除、仅保留、提取所选和页序移动请直接用页面工作台上的编辑计划。	This is a batch geometry/split/merge tool; for single-file delete, keep-only, extract and reorder, use the edit plan in the Page Workbench.	這是批次幾何 / 拆分 / 合併工具；單檔案的刪除、僅保留、擷取所選與頁序移動請直接使用頁面工作台上的編輯計畫。	これは一括のサイズ変更・分割・結合ツールです。単一ファイルの削除・選択のみ保持・選択抽出・並べ替えはページワークベンチの編集プランを直接使ってください。	Outil de géométrie/fractionnement/fusion par lot ; pour supprimer, conserver, extraire ou réordonner dans un seul fichier, utilisez le plan d'édition de l'Atelier des pages.	Werkzeug für Stapelgeometrie/Aufteilen/Zusammenführen; zum Löschen, Behalten, Extrahieren oder Umsortieren einer einzelnen Datei nutzen Sie den Bearbeitungsplan in der Seitenwerkbank.	Инструмент пакетной геометрии/разделения/объединения; для удаления, сохранения, извлечения и перестановки в одном файле используйте план редактирования в мастерской страниц.
+统一页面尺寸	Unify page size	統一頁面尺寸	ページサイズを統一	Unifier la taille des pages	Seitengröße vereinheitlichen	Унифицировать размер страниц
+纸张	Paper	紙張	用紙	Papier	Papier	Формат
+宽 mm	Width mm	寬 mm	幅 mm	Largeur mm	Breite mm	Ширина мм
+可空	optional	可空	任意	facultatif	optional	необязательно
+高 mm	Height mm	高 mm	高さ mm	Hauteur mm	Höhe mm	Высота мм
+执行	Apply	執行	実行	Appliquer	Ausführen	Применить
+裁剪 / 旋转	Crop / rotate	裁剪 / 旋轉	トリミング / 回転	Rogner / pivoter	Zuschneiden / drehen	Обрезка / поворот
+上	Top	上	上	Haut	Oben	Сверху
+下	Bottom	下	下	Bas	Unten	Снизу
+左	Left	左	左	Gauche	Links	Слева
+右	Right	右	右	Droite	Rechts	Справа
+裁剪	Crop	裁剪	トリミング	Rogner	Zuschneiden	Обрезать
+旋转角度	Rotate angle	旋轉角度	回転角度	Angle de rotation	Drehwinkel	Угол поворота

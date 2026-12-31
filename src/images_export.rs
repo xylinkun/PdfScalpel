@@ -1,5 +1,7 @@
 //! 内嵌图像无损导出：JPEG/JP2 原码流直写，Flate 位图按色彩空间重建 PNG。
 
+use crate::i18n::tr;
+use crate::tf;
 use anyhow::{bail, Result};
 use lopdf::{Dictionary, Document, Object, ObjectId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,7 +45,7 @@ fn ascii85(src: &[u8]) -> Result<Vec<u8>> {
             continue;
         }
         if !(0x21..=0x75).contains(&c) {
-            bail!("ASCII85 数据含非法字符 0x{c:02X}");
+            bail!("{}", tf!("ASCII85 数据含非法字符 0x{}", format!("{:02X}", c)));
         }
         buf.push(c - 0x21);
         if buf.len() == 5 {
@@ -101,7 +103,7 @@ fn decode_chain(src: &[u8], filters: &[String]) -> std::result::Result<Vec<u8>, 
         let key = f.trim().to_ascii_uppercase();
         cur = match key.as_str() {
             "LFLATEDECODE" | "FLATEDECODE" | "ZLIB" => {
-                inflate(&cur).map_err(|e| format!("Flate 解压失败({e})"))?
+                inflate(&cur).map_err(|e| tf!("Flate 解压失败({})", e))?
             }
             "ASCII85DECODE" | "BTOA" => ascii85(&cur).map_err(|e| format!("{e}"))?,
             "ASCIIHEXDECODE" => ascii_hex(&cur),
@@ -170,7 +172,7 @@ pub fn run_export(input: &Path, outdir: &Path, spec: &str, min_px: u32) -> Resul
             );
             let filters: Vec<String> = im.filters.clone().unwrap_or_default();
             let filters_up: Vec<String> = filters.iter().map(|f| f.to_ascii_uppercase()).collect();
-            let fjoin = if filters.is_empty() { "无".to_string() } else { filters.join("+") };
+            let fjoin = if filters.is_empty() { tr("无").to_string() } else { filters.join("+") };
 
             // 有损编码的原码流：直接落盘，不重编码，所以是无损导出。
             // 但 DCT/JPX 前面若还有 ASCII85/Flate 等包装层，必须先解开包装才是合法文件。
@@ -181,7 +183,7 @@ pub fn run_export(input: &Path, outdir: &Path, spec: &str, min_px: u32) -> Resul
                 let marker = if filters_up[pos].contains("DCT") { "DCT" } else { "JPX" };
                 let ext = if marker == "DCT" { "jpg" } else { "jp2" };
                 if pos + 1 != filters_up.len() {
-                    *skipped.entry(format!("{marker} 后还有过滤器（{fjoin}）")).or_insert(0) += 1;
+                    *skipped.entry(tf!("{} 后还有过滤器（{}）", marker, fjoin)).or_insert(0) += 1;
                     continue;
                 }
                 let raw = if pos == 0 {
@@ -194,16 +196,11 @@ pub fn run_export(input: &Path, outdir: &Path, spec: &str, min_px: u32) -> Resul
                         let path = outdir.join(format!("{base}.{ext}"));
                         std::fs::write(&path, bytes)?;
                         saved += 1;
-                        lines.push_str(&format!(
-                            "  第 {p} 页 {}x{} {marker} 原码流 -> {}\n",
-                            im.width,
-                            im.height,
-                            path.display()
-                        ));
+                        lines.push_str(&tf!("  第 {} 页 {}x{} {} 原码流 -> {}\n", p, im.width, im.height, marker, path.display()));
                     }
                     Err(unknown) => {
                         *skipped
-                            .entry(format!("{marker} 前的过滤器 {unknown} 未实现（{fjoin}）"))
+                            .entry(tf!("{} 前的过滤器 {} 未实现（{}）", marker, unknown, fjoin))
                             .or_insert(0) += 1;
                     }
                 }
@@ -216,19 +213,19 @@ pub fn run_export(input: &Path, outdir: &Path, spec: &str, min_px: u32) -> Resul
             // 预测器/颜色映射/SMask 目前没实现，宁可不导出也不能产出像素错位的图。
             if has_non_null(im.origin_dict, b"DecodeParms") {
                 *skipped
-                    .entry(format!("带 DecodeParms/Predictor（{fjoin}）未实现"))
+                    .entry(tf!("带 DecodeParms/Predictor（{}）未实现", fjoin))
                     .or_insert(0) += 1;
                 continue;
             }
             if has_non_null(im.origin_dict, b"Decode") {
                 *skipped
-                    .entry(format!("带 Decode 颜色映射（{fjoin}）未实现"))
+                    .entry(tf!("带 Decode 颜色映射（{}）未实现", fjoin))
                     .or_insert(0) += 1;
                 continue;
             }
             if has_non_null(im.origin_dict, b"SMask") {
                 *skipped
-                    .entry(format!("带 SMask 透明蒙版（{fjoin}）未实现"))
+                    .entry(tf!("带 SMask 透明蒙版（{}）未实现", fjoin))
                     .or_insert(0) += 1;
                 continue;
             }
@@ -241,23 +238,23 @@ pub fn run_export(input: &Path, outdir: &Path, spec: &str, min_px: u32) -> Resul
                 match decode_chain(im.content, &filters) {
                     Ok(v) => v,
                     Err(unknown) => {
-                        *skipped.entry(format!("过滤器 {unknown} 未实现（{fjoin}）")).or_insert(0) += 1;
+                        *skipped.entry(tf!("过滤器 {} 未实现（{}）", unknown, fjoin)).or_insert(0) += 1;
                         continue;
                     }
                 }
             };
 
             if !matches!(bits, 8) {
-                *skipped.entry(format!("位深{bits}(仅支持8位)")).or_insert(0) += 1;
+                *skipped.entry(tf!("位深{}(仅支持8位)", bits)).or_insert(0) += 1;
                 continue;
             }
             let Some(ch) = channels(&cs) else {
-                *skipped.entry(format!("色彩空间 {cs}(需调色板或 ICC)")).or_insert(0) += 1;
+                *skipped.entry(tf!("色彩空间 {}(需调色板或 ICC)", cs)).or_insert(0) += 1;
                 continue;
             };
             let need = (im.width as usize) * (im.height as usize) * ch;
             if raw.len() < need {
-                *skipped.entry(format!("数据长度不足({} < {need}，可能带预测器)", raw.len())).or_insert(0) += 1;
+                *skipped.entry(tf!("数据长度不足({} < {}，可能带预测器)", raw.len(), need)).or_insert(0) += 1;
                 continue;
             }
             let (w, h) = (im.width as u32, im.height as u32);
@@ -279,25 +276,23 @@ pub fn run_export(input: &Path, outdir: &Path, spec: &str, min_px: u32) -> Resul
             };
             let path = outdir.join(format!("{base}.png"));
             image::DynamicImage::ImageRgb8(
-                image::RgbImage::from_raw(w, h, rgb).ok_or_else(|| anyhow::anyhow!("位图重建失败"))?,
+                image::RgbImage::from_raw(w, h, rgb).ok_or_else(|| anyhow::anyhow!("{}", tr("位图重建失败")))?,
             )
             .save(&path)?;
             saved += 1;
-            lines.push_str(&format!("  第 {p} 页 {}x{} {cs} -> {}\n", im.width, im.height, path.display()));
+            lines.push_str(&tf!("  第 {} 页 {}x{} {} -> {}\n", p, im.width, im.height, cs, path.display()));
         }
     }
 
-    let mut rep = format!("文件: {}\n", input.display());
+    let mut rep = tf!("文件: {}\n", input.display());
     rep.push_str(&lines);
-    rep.push_str(&format!(
-        "导出 {saved} 张（重复引用 {dup} 张已去重，小于 {min_px} 像素 {too_small} 张已跳过）\n"
-    ));
+    rep.push_str(&tf!("导出 {} 张（重复引用 {} 张已去重，小于 {} 像素 {} 张已跳过）\n", saved, dup, min_px, too_small));
     if !skipped.is_empty() {
-        rep.push_str("未导出的类型:\n");
+        rep.push_str(tr("未导出的类型:\n"));
         for (k, v) in &skipped {
-            rep.push_str(&format!("  {v} 张: {k}\n"));
+            rep.push_str(&tf!("  {} 张: {}\n", v, k));
         }
-        rep.push_str("说明: 这些需要调色板/ICC/传真解码，直写会出错，故宁可跳过也不产出可疑文件。\n");
+        rep.push_str(tr("说明: 这些需要调色板/ICC/传真解码，直写会出错，故宁可跳过也不产出可疑文件。\n"));
     }
     Ok(rep)
 }
@@ -347,7 +342,7 @@ pub fn image_preview(
     let w = d.get(b"Width")?.as_i64()?;
     let h = d.get(b"Height")?.as_i64()?;
     if w <= 0 || h <= 0 || w > 30000 || h > 30000 {
-        bail!("图片尺寸不合法: {w}x{h}");
+        bail!("{}", tf!("图片尺寸不合法: {}x{}", w, h));
     }
     let (w, h) = (w as u32, h as u32);
     let filters = stream_filters(d);
@@ -356,16 +351,16 @@ pub fn image_preview(
         .position(|f| f.contains("DCT") || f.contains("JPX"))
     {
         if filters[pos].contains("JPX") {
-            bail!("JPX 暂不支持缩略图");
+            bail!("{}", tr("JPX 暂不支持缩略图"));
         }
         if pos + 1 != filters.len() {
-            bail!("DCT 后还有未支持的过滤器");
+            bail!("{}", tr("DCT 后还有未支持的过滤器"));
         }
         let bytes = if pos == 0 {
             s.content.clone()
         } else {
             decode_chain(&s.content, &filters[..pos])
-                .map_err(|f| anyhow::anyhow!("{f} 过滤器暂不支持缩略图"))?
+                .map_err(|f| anyhow::anyhow!("{}", tf!("{} 过滤器暂不支持缩略图", f)))?
         };
         let img = image::load_from_memory(&bytes)?;
         return Ok(preview_sized(img, max_side));
@@ -374,7 +369,7 @@ pub fn image_preview(
         || !matches!(d.get(b"Decode"), Err(_) | Ok(Object::Null))
         || !matches!(d.get(b"SMask"), Err(_) | Ok(Object::Null))
     {
-        bail!("带 DecodeParms/Decode/SMask，暂不支持缩略图");
+        bail!("{}", tr("带 DecodeParms/Decode/SMask，暂不支持缩略图"));
     }
     let bits = d
         .get(b"BitsPerComponent")
@@ -382,24 +377,24 @@ pub fn image_preview(
         .and_then(|o| o.as_i64().ok())
         .unwrap_or(0);
     if bits != 8 {
-        bail!("位深 {bits} 暂不支持缩略图");
+        bail!("{}", tf!("位深 {} 暂不支持缩略图", bits));
     }
     let cs = stream_color_space(d);
     let Some(ch) = channels(&cs) else {
-        bail!("色彩空间 {cs} 暂不支持缩略图");
+        bail!("{}", tf!("色彩空间 {} 暂不支持缩略图", cs));
     };
     let raw = if filters.is_empty() {
         s.content.clone()
     } else {
         decode_chain(&s.content, &filters)
-            .map_err(|f| anyhow::anyhow!("{f} 过滤器暂不支持缩略图"))?
+            .map_err(|f| anyhow::anyhow!("{}", tf!("{} 过滤器暂不支持缩略图", f)))?
     };
     let need = (w as usize)
         .checked_mul(h as usize)
         .and_then(|n| n.checked_mul(ch))
-        .ok_or_else(|| anyhow::anyhow!("图片尺寸溢出"))?;
+        .ok_or_else(|| anyhow::anyhow!("{}", tr("图片尺寸溢出")))?;
     if raw.len() < need {
-        bail!("像素数据长度不足");
+        bail!("{}", tr("像素数据长度不足"));
     }
     let mut rgba = Vec::with_capacity((w as usize) * (h as usize) * 4);
     match ch {
@@ -426,6 +421,6 @@ pub fn image_preview(
         }
         _ => unreachable!(),
     }
-    let img = image::RgbaImage::from_raw(w, h, rgba).ok_or_else(|| anyhow::anyhow!("缩略图重建失败"))?;
+    let img = image::RgbaImage::from_raw(w, h, rgba).ok_or_else(|| anyhow::anyhow!("{}", tr("缩略图重建失败")))?;
     Ok(preview_sized(image::DynamicImage::ImageRgba8(img), max_side))
 }
